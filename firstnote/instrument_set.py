@@ -592,6 +592,19 @@ NEW = {
                        presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.07), "Long": dict(ring=2.6)}),
     "gusli": _string("World", "Gusli", 46, 2.6, 0.3, "wood", pick=0.1,
                      presets={"Soft": dict(soft=0.55), "Bright": dict(soft=0.08), "Long": dict(ring=4.0)}),
+    # ---- added in 0.46.0
+    "soft_vibes": _voice("Mallets", "Soft vibes", 11, ratios=[1, 4.0, 10.0], spectrum=[1, .25, .06], decay=1.8, bright=0.3, floor=0.0, attack=0.002, release=0.4, vibrato=(5.0, 6, 0.0),
+                         presets={"Short": dict(decay=0.9), "Long": dict(decay=3.2), "Bright": dict(bright=0.6)}),
+    "tuned_bottles": _voice("Mallets", "Tuned bottles", 75, spectrum=[1, .15, .05], floor=0.0, decay=2.4, attack=0.003, release=0.2, breath=0.03,
+                            presets={"Short": dict(decay=1.2), "Long": dict(decay=4.0), "Airy": dict(breath=0.08)}),
+    "glass_marimba": _voice("Mallets", "Glass marimba", 12, ratios=[1, 3.2, 7.4], spectrum=[1, .4, .15], decay=3.8, bright=0.5, floor=0.0, attack=0.001, release=0.12,
+                            presets={"Short": dict(decay=6.0), "Long": dict(decay=2.2), "Soft": dict(bright=0.25)}),
+    "handbell": _voice("Mallets", "Handbell", 14, ratios=[1, 2.4, 3.9, 5.5], spectrum=[1, .6, .4, .2], decay=1.6, bright=0.4, floor=0.0, attack=0.001, release=0.5,
+                       presets={"Short": dict(decay=3.0), "Long": dict(decay=0.9), "Soft": dict(bright=0.2)}),
+    "temple_bell": _voice("Mallets", "Temple bell", 14, ratios=[1, 2.0, 2.7, 4.1], spectrum=[1, .5, .45, .2], decay=0.7, bright=0.2, floor=0.0, attack=0.002, release=1.2,
+                          presets={"Short": dict(decay=1.5), "Long": dict(decay=0.4), "Bright": dict(bright=0.5)}),
+    "wood_chimes": _voice("Mallets", "Wood chimes", 13, ratios=[1, 2.9, 6.2], spectrum=[1, .5, .2], decay=9.0, bright=0.4, floor=0.0, attack=0.001, release=0.06, noise=0.1, noise_decay=120,
+                          presets={"Short": dict(decay=14.0), "Long": dict(decay=5.0), "Soft": dict(noise=0.04)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

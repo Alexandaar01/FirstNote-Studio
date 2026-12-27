@@ -793,3 +793,12 @@ def test_drone_follows_the_key_and_joining_puts_recordings_end_to_end():
     q = studio.Project(120, 2, [a, b])
     assert abs(studio.audio_join(q, 0) - 1500 / studio.SR) < 1e-9 and len(q.tracks) == 1 and len(a.audio) == 1500
     assert studio.audio_join(q, 0) == 0.0
+
+
+def test_normalize_all_brings_every_recording_to_the_same_peak():
+    import numpy as np
+    quiet = studio.Track("Q", "audio", audio=(np.sin(np.arange(2000) * 0.1) * 0.05).astype(np.float32))
+    loud = studio.Track("L", "audio", audio=(np.sin(np.arange(2000) * 0.1) * 0.5).astype(np.float32))
+    p = studio.Project(120, 2, [quiet, loud, studio.Track("M", "melody")])
+    assert studio.normalize_all(p) == 2
+    assert abs(float(np.abs(quiet.audio).max()) - float(np.abs(loud.audio).max())) < 1e-3

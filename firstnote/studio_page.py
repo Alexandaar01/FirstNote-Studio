@@ -1360,6 +1360,7 @@ class StudioPage:
         elif t.kind == "audio" and t.audio is not None:
             items += [("Denoise (clean up background noise)", lambda: self.add_denoise(t)),
                       ("Normalize (make it as loud as it can be)", lambda: self.audio_edit(t, "normalize")),
+                      ("Normalize every recording in the song", lambda: self.audio_edit(t, "normalize_all")) if sum(1 for x in self.p.tracks if x.kind == "audio") > 1 else False,
                       ("Fade in and out", lambda: self.audio_edit(t, "fade")),
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
                       ("Shorten long pauses", lambda: self.audio_edit(t, "gaps")),
@@ -1528,6 +1529,9 @@ class StudioPage:
         if what == "normalize":
             gain = studio.audio_normalize(t)
             self.app.set_status(f"Normalized: made {gain:+.1f} dB louder." if gain >= 0 else f"Normalized: made {-gain:.1f} dB quieter.")
+        elif what == "normalize_all":
+            n = studio.normalize_all(self.p)
+            self.app.set_status(f"Normalized {n} recording{'s' if n != 1 else ''}: each one now peaks at the same level.")
         elif what == "fade":
             studio.audio_fade(t)
             self.app.set_status("Added a short fade in and a longer fade out.")
