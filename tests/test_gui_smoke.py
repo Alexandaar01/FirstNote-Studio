@@ -2391,7 +2391,7 @@ def test_autosave_can_be_changed_or_switched_off_in_settings(app):
     app.set_autosave(120)
     assert app.prefs["autosave_seconds"] == 120 and app.autosave_ms() == 120000
     app.set_autosave(0)
-    app.root.update()
+    app._drain_ui_queue()                                 # (status lines are shown from the window's own queue)
     assert app.autosave_ms() == 0 and "off" in app.status_text.get().lower()
     app.show_page("studio")
     studio.clear_autosave()
