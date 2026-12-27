@@ -2393,6 +2393,7 @@ def test_autosave_can_be_changed_or_switched_off_in_settings(app):
     app.set_autosave(0)
     app.root.update()
     assert app.autosave_ms() == 0 and "off" in app.status_text.get().lower()
+    app.show_page("studio")
     studio.clear_autosave()
     studio.toggle_note(app.project.tracks[0], 0, 60)
     app.project_dirty = True
