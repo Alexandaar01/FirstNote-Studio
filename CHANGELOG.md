@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.45.0: add a drone, join recordings, Slate look
+
+A drone track that follows the key of your notes, a tool to join two recordings end to end, a new Slate look, a faint line of light on the icon, 6 plucked instruments and 60 presets (268 and 2,061 in all); the accuracy test now has 73 kinds of change (3,436 of 3,504 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
+
 ## 0.44.0: freeze a track, double the song, Copper look
 
 A melody or drums track can be frozen into a recording (the original is muted, its notes kept), and the whole song can be played again straight after itself. A new Copper look, a tiny spark of light on the icon, 6 instruments and 60 presets (262 and 2,001 in all); the accuracy test now has 70 kinds of change (3,292 of 3,360 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.

@@ -579,6 +579,19 @@ NEW = {
                        presets={"Soft": dict(attack=0.12), "Plain": dict(vibrato=None), "Open": dict(formants=AH)}),
     "chime_pad": _voice("Synth pads", "Chime pad", 88, ratios=[1, 2.76, 5.4], spectrum=[1, .5, .3], floor=1.0, decay=0.0, attack=0.4, release=0.8, unison=[-5, 5],
                        presets={"Slow": dict(attack=0.8), "Soft": dict(spectrum=[1, .2, .1]), "Wide": dict(unison=[-13, -5, 5, 13])}),
+    # ---- added in 0.45.0
+    "sarod": _string("World", "Sarod", 105, 2.6, 0.26, "guitar", pick=0.2, body_mix=0.6, courses=[(-3, 0.8)],
+                     presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.1), "Long": dict(ring=3.8)}),
+    "veena": _string("World", "Veena", 105, 2.2, 0.22, "wood", pick=0.14, body_mix=0.8,
+                     presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.08), "Long": dict(ring=3.4)}),
+    "gayageum": _string("World", "Gayageum", 15, 2.4, 0.2, "wood", pick=0.1,
+                        presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.06), "Long": dict(ring=3.6)}),
+    "cigar_box_guitar": _string("Guitars and plucked", "Cigar box guitar", 25, 0.9, 0.12, "small", pick=0.2, body_mix=0.9,
+                                presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.05), "Long": dict(ring=1.4)}),
+    "vihuela": _string("Guitars and plucked", "Vihuela", 24, 1.6, 0.18, "wood", pick=0.12, courses=[(-3, 0.9), (3, 0.9)],
+                       presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.07), "Long": dict(ring=2.6)}),
+    "gusli": _string("World", "Gusli", 46, 2.6, 0.3, "wood", pick=0.1,
+                     presets={"Soft": dict(soft=0.55), "Bright": dict(soft=0.08), "Long": dict(ring=4.0)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

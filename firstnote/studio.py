@@ -752,6 +752,29 @@ def bass_line(src, steps):
     return out
 
 
+def drone_notes(src, steps):
+    """A drone for a melody track: the key's note and the note a fifth above it, held for every bar of the song (the key is guessed from
+    the notes, so write a few first). Returns notes as [start, pitch, length], or [] when there is no key to find."""
+    key = guess_key(src)
+    if key is None:
+        return []
+    root = 36 + key[0]
+    return [[bar * 16, p, 16] for bar in range(steps // 16) for p in (root, root + 7)]
+
+
+def audio_join(p, k, sr=SR):
+    """Join recording track k and the next recording track into one (the second plays right after the first ends; the second track goes
+    away). Returns the new length in seconds, or 0.0 when track k+1 is not a recording."""
+    if k + 1 >= len(p.tracks) or p.tracks[k].kind != "audio" or p.tracks[k + 1].kind != "audio":
+        return 0.0
+    a, b = p.tracks[k], p.tracks[k + 1]
+    if a.audio is None or b.audio is None:
+        return 0.0
+    a.audio = np.concatenate([np.asarray(a.audio, np.float32), np.asarray(b.audio, np.float32)])
+    del p.tracks[k + 1]
+    return len(a.audio) / sr
+
+
 def make_idea(rng, key, steps):
     """A new melody idea in a scale (key is (root, 0 major / 1 minor), or None for C major): it mostly moves by a step, sometimes jumps a third,
     uses short and long notes that start on the beat grid, and ends on the root. Every call with a different random state gives a different tune.

@@ -777,3 +777,19 @@ def test_double_song_plays_everything_again_after_itself():
     studio.set_bars(p, 32)
     assert studio.double_song(p) == 0
     assert studio.double_song(studio.new_project()) == 0                    # an empty song is left alone
+
+
+def test_drone_follows_the_key_and_joining_puts_recordings_end_to_end():
+    import numpy as np
+    p = studio.new_project()
+    mel = next(t for t in p.tracks if t.kind == "melody")
+    mel.notes = [[i * 2, pitch, 2] for i, pitch in enumerate([60, 62, 64, 65, 67, 69, 71, 72])]
+    notes = studio.drone_notes(mel, p.steps)
+    assert len(notes) == (p.steps // 16) * 2 and all(n[2] == 16 for n in notes)
+    assert {n[1] % 12 for n in notes} == {0, 7}                            # C major: the C and the G above it
+    assert studio.drone_notes(studio.Track("E", "melody", notes=[[0, 60, 1]]), p.steps) == []
+    a = studio.Track("A", "audio", audio=np.ones(1000, np.float32))
+    b = studio.Track("B", "audio", audio=np.zeros(500, np.float32))
+    q = studio.Project(120, 2, [a, b])
+    assert abs(studio.audio_join(q, 0) - 1500 / studio.SR) < 1e-9 and len(q.tracks) == 1 and len(a.audio) == 1500
+    assert studio.audio_join(q, 0) == 0.0
