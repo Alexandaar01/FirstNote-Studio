@@ -104,6 +104,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - dusk) + np.array([60.0, 120.0, 220.0]) * dusk
     spark = np.exp(-(((x - 300.0) ** 2 + (y - 250.0) ** 2) / (2 * 36.0 ** 2)))[..., None] * 0.05 * body[..., None]       # a tiny soft spark of light near the top-left, like a lens flare
     rgb = rgb * (1 - spark) + 255.0 * spark
+    floor = np.exp(-(((y - 930.0) / 26.0) ** 2))[..., None] * np.clip(1.0 - np.abs(x - 512.0) / 360.0, 0.0, 1.0)[..., None] * 0.05 * body[..., None]     # a faint thin line of light near the bottom of the tile, like a shelf catching the light
+    rgb = rgb * (1 - floor) + rim_colour * floor
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it
