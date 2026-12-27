@@ -2366,6 +2366,8 @@ def test_autosave_and_recent_songs_menu(app, tmp_path):
     app.show_page("studio")
     app.root.update()
     page = app.studio
+    app.root.after_cancel(app._autosave_job)              # (a timer of an earlier test's window that was never closed could write an autosave here; this test starts clean)
+    studio.clear_autosave()
     assert page.recent_items() == []                      # nothing yet
     studio.toggle_note(app.project.tracks[0], 0, 60)
     app.project_dirty = True
