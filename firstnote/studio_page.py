@@ -57,7 +57,7 @@ MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scal
                ("Timing and feel", ("Humanize", "Quantize", "Join notes that touch", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
                ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
                ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Loop the bars", "Echo the picked", "Make the picked notes twice", "Make the picked notes half", "Take the notes out of bar")),
-               ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords")))
+               ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a drone", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords")))
 
 
 def group_menu(items):
@@ -1088,6 +1088,30 @@ class StudioPage:
         self.app.set_status("Added a bass line on a new track: the lowest note of each bar, on beats one and three.")
         self.app.show_page("studio")
 
+    def add_drone(self):
+        src = self.track()
+        self.edit()
+        notes = studio.drone_notes(src, self.p.steps)
+        t = studio.add_track(self.p, "melody", name=f"{src.name} drone") if notes else None
+        if t is None:
+            self.app.studio_undo.pop()
+            self.app.set_status("A drone needs a key to follow: write a few notes first." if not notes else f"A song can have up to {studio.MAX_TRACKS} tracks. Remove one first.")
+            return
+        t.sound, t.notes, t.volume = "drone", notes, 0.5
+        self.app.studio_selected = len(self.p.tracks) - 1
+        self.app.set_status("Added a drone on a new track: the key's note and the fifth above it, held under every bar.")
+        self.app.show_page("studio")
+
+    def audio_join(self, k):
+        self.edit()
+        secs = studio.audio_join(self.p, k)
+        if not secs:
+            self.app.studio_undo.pop()
+            self.app.set_status("Joining needs a recording right below this one in the track list.")
+            return
+        self.app.set_status(f"Joined the two recordings ({secs:.1f} seconds). The second one now plays right after the first.")
+        self.app.show_page("studio")
+
     def melody_idea(self):
         import random
         a, t = self.app, self.track()
@@ -1354,6 +1378,7 @@ class StudioPage:
                       ("Quieter (-3 dB)", lambda: self.audio_edit(t, "quieter")),
                       ("Repeat to fill the song", lambda: self.audio_edit(t, "loop")),
                       ("Split in the middle (two tracks)", lambda: self.audio_edit(t, "split")),
+                      ("Join with the recording below (one after the other)", lambda: self.audio_join(k)) if k + 1 < len(self.p.tracks) and self.p.tracks[k + 1].kind == "audio" else False,
                       ("Turn into notes", lambda: self.app.audio_track_to_notes(t)),
                       ("Effects rack...", lambda: self.open_rack(t))]
         else:
@@ -1431,6 +1456,7 @@ class StudioPage:
                       ("Give every note the same loudness", lambda: self.track_notes(t, "even")),
                       ("Give me a melody idea (a new tune in the scale)", self.melody_idea),
                       ("Add a bass line on a new track (follows your lowest notes)", self.add_bass_line) if t.notes else False,
+                      ("Add a drone on a new track (the key's note held under every bar)", self.add_drone) if t.notes else False,
                       ("Add a harmony on a new track (a third above)", self.add_harmony),
                       ("Turn chords into an arpeggio (notes one after another)", lambda: self.track_notes(t, "arpeggio")),
                       ("Turn chords into an arpeggio going down", lambda: self.track_notes(t, "arp_down")),
