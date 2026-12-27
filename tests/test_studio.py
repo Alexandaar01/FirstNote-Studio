@@ -640,3 +640,106 @@ def test_a_fade_out_brings_the_end_of_the_song_down_to_silence_and_is_saved(tmp_
     path = str(tmp_path / "f.firstnote")
     studio.save_project(p, path)
     assert studio.load_project(path).fade == 1 and studio.copy_project(p).fade == 1
+
+
+def test_audio_speed_and_offset():
+    import numpy as np
+    y = (np.sin(np.arange(8000) * 0.05) * 0.3 + 0.2).astype(np.float32)
+    t = studio.Track("Rec", "audio", audio=y.copy())
+    shift = studio.audio_remove_offset(t)
+    assert abs(shift - 0.2) < 0.01 and abs(float(t.audio.mean())) < 1e-4
+    t = studio.Track("Rec", "audio", audio=y.copy())
+    studio.audio_speed(t, 2.0)
+    assert abs(len(t.audio) - 4000) <= 1
+    studio.audio_speed(t, 0.5)
+    assert abs(len(t.audio) - 8000) <= 2
+    assert studio.audio_speed(studio.Track("E", "audio", audio=np.zeros(1, np.float32)), 2.0) >= 0
+
+
+def test_autosave_writes_and_recovers(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    monkeypatch.setattr("os.path.expanduser", lambda p: str(tmp_path) if p.startswith("~") else p)
+    studio.clear_autosave()
+    assert studio.autosave_time() is None
+    p = studio.new_project()
+    studio.toggle_note(p.tracks[0], 0, 60)
+    assert studio.write_autosave(p) and studio.autosave_time() is not None
+    back = studio.load_project(studio.autosave_path())
+    assert back.tracks[0].notes
+    studio.clear_autosave()
+    assert studio.autosave_time() is None
+
+
+def test_time_stretch_keeps_pitch_and_pitch_shift_keeps_length():
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr * 2) / sr
+    y = (0.4 * np.sin(2 * np.pi * 220 * x)).astype(np.float32)
+
+    def pitch(z):
+        z = z[sr // 4:sr // 4 + sr]
+        return np.argmax(np.abs(np.fft.rfft(z * np.hanning(len(z))))) * sr / len(z)
+
+    for factor in (0.8, 1.25):
+        t = studio.Track("R", "audio", audio=y.copy())
+        secs = studio.audio_time_stretch(t, factor)
+        assert abs(secs - 2 * factor) < 0.05 and abs(pitch(t.audio) - 220) < 3
+        assert np.isfinite(t.audio).all() and np.abs(t.audio).max() < 0.6
+    t = studio.Track("R", "audio", audio=y.copy())
+    studio.audio_pitch_shift(t, 12)
+    assert len(t.audio) == len(y) and abs(pitch(t.audio) - 440) < 4
+    tiny = studio.Track("T", "audio", audio=np.zeros(10, np.float32))
+    studio.audio_time_stretch(tiny, 2.0)
+    studio.audio_pitch_shift(tiny, 1)
+
+
+def test_upside_down_swaps_high_and_low_and_fit_matches_the_song():
+    import numpy as np
+    t = studio.Track("M", "melody", notes=[[0, 60, 1], [1, 64, 1], [2, 67, 1], [3, 72, 1]])
+    assert studio.invert_notes(t) == 4
+    assert sorted(n[1] for n in t.notes) == [60, 65, 68, 72]            # the lowest and highest note swap places
+    assert [n[1] for n in sorted(t.notes)] == [72, 68, 65, 60]
+    assert studio.invert_notes(studio.Track("E", "melody", notes=[])) == 0
+    p = studio.new_project()
+    sr = studio.SR
+    rec = studio.Track("R", "audio", audio=(0.3 * np.sin(np.arange(sr * 2) * 0.05)).astype(np.float32))
+    f = studio.audio_fit_to_song(p, rec)
+    assert abs(len(rec.audio) / sr - p.bars * 16 * p.step_seconds) < 0.1 and f > 0
+
+
+def test_shorten_gaps_and_noise_gate():
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr) / sr
+    tone = (0.4 * np.sin(2 * np.pi * 330 * x)).astype(np.float32)
+    hiss = (np.random.RandomState(1).randn(sr * 2) * 0.002).astype(np.float32)           # a steady hiss, far under the tone
+    y = np.concatenate([tone, hiss, tone])
+    t = studio.Track("R", "audio", audio=y.copy())
+    cut = studio.audio_shorten_gaps(t)
+    assert 1.0 < cut < 2.0 and abs((len(y) - len(t.audio)) / sr - cut) < 1e-6          # two seconds of pause became about a quarter
+    assert np.abs(t.audio[:sr // 2]).max() > 0.3                                       # the sound itself is untouched
+    t = studio.Track("R", "audio", audio=y.copy())
+    share = studio.audio_gate(t)
+    assert 0.3 < share < 0.6 and np.abs(t.audio[sr + sr // 2:sr + sr + sr // 2]).max() < 1e-4 and len(t.audio) == len(y)
+    assert np.abs(t.audio[:sr]).max() > 0.3
+    short = studio.Track("S", "audio", audio=np.zeros(100, np.float32))
+    assert studio.audio_shorten_gaps(short) == 0.0 and studio.audio_gate(studio.Track("E", "audio", audio=np.zeros(0, np.float32))) == 0.0
+
+
+def test_sliding_the_tune_wraps_round_and_keeps_every_note():
+    t = studio.Track("M", "melody", notes=[[0, 60, 2], [8, 62, 1], [30, 64, 4]])
+    studio.rotate_notes(t, 4, 32)
+    assert sorted(n[0] for n in t.notes) == [2, 4, 12] and len(t.notes) == 3
+    assert all(n[0] + n[2] <= 32 for n in t.notes)                      # a note never runs past the end of the song
+    studio.rotate_notes(t, -4, 32)
+    assert sorted(n[0] for n in t.notes) == [0, 8, 30]
+    studio.rotate_notes(studio.Track("E", "melody", notes=[]), 4, 32)
+
+
+def test_pick_some_chooses_high_low_beat_and_alternate_notes():
+    t = studio.Track("M", "melody", notes=[[0, 60, 1], [1, 64, 1], [4, 72, 1], [6, 67, 1]])
+    assert studio.pick_some(t, "high") == {(4, 72), (6, 67)} and studio.pick_some(t, "low") == {(0, 60), (1, 64)}
+    assert studio.pick_some(t, "beats") == {(0, 60), (4, 72)}
+    assert studio.pick_some(t, "alternate") == {(0, 60), (4, 72)}
+    assert studio.pick_some(studio.Track("E", "melody", notes=[]), "high") == set() and studio.pick_some(t, "nothing") == set()
