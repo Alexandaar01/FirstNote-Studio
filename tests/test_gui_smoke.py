@@ -2380,3 +2380,22 @@ def test_autosave_and_recent_songs_menu(app, tmp_path):
     assert page.save_song()                               # saving makes the autosave unneeded and puts the song in Recent
     assert studio.autosave_time() is None
     assert [n for n, _ in page.recent_items()] == ["a.firstnote"]
+
+
+def test_autosave_can_be_changed_or_switched_off_in_settings(app):
+    from firstnote import studio
+    app.show_page("settings")
+    app.root.update()
+    assert app.autosave_choice.get() == "45" and app.autosave_ms() == 45000
+    app.autosave_choice.set("120")
+    app.set_autosave(120)
+    assert app.prefs["autosave_seconds"] == 120 and app.autosave_ms() == 120000
+    app.set_autosave(0)
+    app.root.update()
+    assert app.autosave_ms() == 0 and "off" in app.status_text.get().lower()
+    studio.clear_autosave()
+    studio.toggle_note(app.project.tracks[0], 0, 60)
+    app.project_dirty = True
+    app.autosave_tick()                                   # with autosave off the timer is not restarted
+    app.set_autosave(45)
+    assert app.autosave_ms() == 45000

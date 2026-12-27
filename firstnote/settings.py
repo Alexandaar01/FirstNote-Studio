@@ -7,6 +7,7 @@ import json
 import os
 
 DEFAULTS = {
+    "autosave_seconds": 45,            # the Studio copies an unsaved song to a safe place this often (0 = never)
     "check_updates_on_start": False,   # opt-in: asks GitHub if a new version exists
     "update_library_weekly": False,    # opt-in: refresh installed song sources about once a week
     "theme": "dark",                   # "dark", "studio" (graphite grey), "midnight" (deep navy) or "light"

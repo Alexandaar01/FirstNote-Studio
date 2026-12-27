@@ -426,7 +426,7 @@ class App:
         for ev in ("<Shift-MouseWheel>", "<Shift-Button-4>", "<Shift-Button-5>"):
             self.root.bind_all(ev, self._ignore_sideways)
         self._bind_shortcuts()
-        self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
+        self._autosave_job = self.root.after(self.autosave_ms() or self.AUTOSAVE_MS, self.autosave_tick)
         self.root.bind("<Configure>", self._root_resized, add="+")
         self.root.bind("<KeyPress>", self._on_key, add="+")
         self.root.bind_all("<Button-1>", self._release_focus, add="+")
@@ -1549,6 +1549,14 @@ class App:
         self.label(search, "Choose one or more search engines and the browser that opens them.", "small", wraplength=640).pack(anchor="w", pady=(2, 8))
         FlatButton(search, "Search engines...", self.search_settings, self, kind="secondary").pack(anchor="w")
 
+        saving = self.card(self.main)
+        self.label(saving, "Saving", "body").pack(anchor="w")
+        self.label(saving, "While a Studio song has unsaved changes, a copy is kept on this computer so a crash does not lose your work "
+                           "(the Recent button in the Studio offers it back).", "small", wraplength=640).pack(anchor="w", pady=(2, 8))
+        self.autosave_choice = tk.StringVar(value=str(int(self.prefs.get("autosave_seconds", 45))))
+        self.segment(saving, [("0", "Off"), ("30", "Every 30 seconds"), ("45", "Every 45 seconds"), ("120", "Every 2 minutes")],
+                     self.autosave_choice, lambda *_: self.set_autosave(int(self.autosave_choice.get()))).pack(anchor="w")
+
         upd = self.card(self.main)
         self.label(upd, "Updates and health", "body").pack(anchor="w")
         self.auto_update = tk.BooleanVar(value=self.prefs["check_updates_on_start"])
@@ -1882,6 +1890,29 @@ class App:
 
     AUTOSAVE_MS = 45000
 
+    def autosave_ms(self):
+        """How often the Studio copies unsaved work (Settings > Saving), in milliseconds; 0 means never."""
+        try:
+            secs = int(self.prefs.get("autosave_seconds", 45))
+        except (TypeError, ValueError):
+            secs = 45
+        return max(0, secs) * 1000
+
+    def set_autosave(self, seconds):
+        from . import settings
+        self.prefs["autosave_seconds"] = int(seconds)
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass
+        try:
+            self.root.after_cancel(self._autosave_job)
+        except (AttributeError, tk.TclError, ValueError):
+            pass
+        if seconds:
+            self._autosave_job = self.root.after(self.autosave_ms(), self.autosave_tick)
+        self.set_status("Autosave is off." if not seconds else f"Autosave: every {seconds} seconds while a song has unsaved changes.")
+
     def autosave_tick(self):
         """Every 45 seconds, copy a song with unsaved changes to the autosave file (the Studio's Recent button offers it back after a crash)."""
         try:
@@ -1892,7 +1923,8 @@ class App:
         except Exception:                                           # an autosave must never disturb the work
             pass
         try:
-            self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
+            if self.autosave_ms():
+                self._autosave_job = self.root.after(self.autosave_ms(), self.autosave_tick)
         except tk.TclError:
             pass
 
