@@ -743,3 +743,37 @@ def test_pick_some_chooses_high_low_beat_and_alternate_notes():
     assert studio.pick_some(t, "beats") == {(0, 60), (4, 72)}
     assert studio.pick_some(t, "alternate") == {(0, 60), (4, 72)}
     assert studio.pick_some(studio.Track("E", "melody", notes=[]), "high") == set() and studio.pick_some(t, "nothing") == set()
+
+
+def test_freezing_a_track_makes_a_recording_and_mutes_the_original():
+    p = studio.new_project()
+    mel = next(t for t in p.tracks if t.kind == "melody")
+    mel.notes = [[0, 60, 4], [4, 64, 4]]
+    k = p.tracks.index(mel)
+    before = len(p.tracks)
+    new = studio.freeze_track(p, k)
+    if before >= studio.MAX_TRACKS:
+        assert new is None
+        return
+    assert new is not None and new.kind == "audio" and len(p.tracks) == before + 1 and p.tracks[k + 1] is new
+    assert mel.mute and mel.notes == [[0, 60, 4], [4, 64, 4]]                    # the notes are kept, only muted
+    assert new.audio is not None and abs(new.audio).max() > 0.01 and len(new.audio) == int(p.seconds * studio.SR)
+    empty = studio.Track("E", "melody", notes=[])
+    p2 = studio.Project(120, 2, [empty])
+    assert studio.freeze_track(p2, 0) is None
+
+
+def test_double_song_plays_everything_again_after_itself():
+    p = studio.new_project()
+    studio.set_bars(p, 2)
+    mel = next(t for t in p.tracks if t.kind == "melody")
+    mel.notes = [[0, 60, 2], [20, 64, 4]]
+    studio.section_set(p, 0, "Verse")
+    drum = next(t for t in p.tracks if t.kind == "drums")
+    drum.pattern["kick"] = [1] + [0] * 31
+    assert studio.double_song(p) == 4 and p.bars == 4
+    assert sorted(n[0] for n in mel.notes) == [0, 20, 32, 52] and len(drum.pattern["kick"]) == 64 and drum.pattern["kick"][32] == 1
+    assert [x[0] for x in p.sections] == [0, 2]
+    studio.set_bars(p, 32)
+    assert studio.double_song(p) == 0
+    assert studio.double_song(studio.new_project()) == 0                    # an empty song is left alone

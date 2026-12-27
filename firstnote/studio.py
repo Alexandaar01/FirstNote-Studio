@@ -161,6 +161,20 @@ def set_bars(p, bars):
             t.pattern = {d: (list(t.pattern.get(d, []))[:n] + [0] * n)[:n] for d in DRUMS}
 
 
+def double_song(p):
+    """Make the song twice as long by playing it again straight after itself (notes, drum patterns and parts; recordings stay where they are).
+    Returns the new number of bars, or 0 when the song is already as long as it can get (or is empty)."""
+    longer = [b for b in BAR_CHOICES if b >= p.bars * 2]
+    if p.bars * 2 > BAR_CHOICES[-1] or not longer or is_empty(p):
+        return 0
+    old = p.bars
+    parts = [list(x) for x in p.sections]
+    set_bars(p, longer[0])
+    copy_bars(p, 0, old, old)
+    p.sections = parts + [[x[0] + old] + list(x[1:]) for x in parts]
+    return p.bars
+
+
 def copy_bars(p, first, count, dest):
     """Copy `count` bars of every note and drum track, starting at bar `first`, over the bars from `dest` on (what was there is replaced).
     Stops at the end of the song. Recordings and volume lanes are left alone. Returns how many bars were copied."""
@@ -986,6 +1000,22 @@ def audio_split(p, k, at=None, sr=SR):
     new.name = f"{t.name} part 2"
     new.audio = np.concatenate([np.zeros(cut, np.float32), y[cut:]])
     t.audio = y[:cut].copy()
+    p.tracks.insert(k + 1, new)
+    return new
+
+
+def freeze_track(p, k, sr=SR):
+    """Turn a melody or drums track into a recording of how it sounds now, on a new track right after it, and mute the original (its notes
+    stay, so Undo or un-muting brings everything back). Returns the new track, or None if it can't be done."""
+    t = p.tracks[k]
+    if t.kind not in ("melody", "drums") or len(p.tracks) >= MAX_TRACKS or (t.kind == "melody" and not t.notes):
+        return None
+    y = render_track(p, t, sr)
+    if not len(y) or not float(abs(y).max()) > 0:
+        return None
+    new = Track(f"{t.name} (frozen)", "audio", audio=y.astype(np.float32))
+    new.volume, new.pan = t.volume, t.pan
+    t.mute = True
     p.tracks.insert(k + 1, new)
     return new
 

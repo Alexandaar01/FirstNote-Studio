@@ -638,7 +638,8 @@ class StudioPage:
         for k, (b0, nm) in enumerate(self.p.sections):
             if b0 <= bar:
                 part = (b0, self.p.sections[k + 1][0] if k + 1 < len(self.p.sections) else self.p.bars, nm)
-        copies = [(f"Copy bar {bar + 1} to the next bar", lambda: self.copy_edit(bar, 1, bar + 1)),
+        copies = [("Play the whole song again, straight after (twice as long)", self.double_song),
+                  (f"Copy bar {bar + 1} to the next bar", lambda: self.copy_edit(bar, 1, bar + 1)),
                   (f"Fill the rest of the song with bar {bar + 1}", lambda: self.copy_edit(bar, 1, "fill"))]
         if part is not None:
             copies.insert(0, (f"Repeat '{part[2]}' (bars {part[0] + 1} to {part[1]}) right after it", lambda: self.copy_edit(part[0], part[1] - part[0], part[1])))
@@ -664,6 +665,16 @@ class StudioPage:
         if self.p.sections:
             items += [None, ("Remove all parts", lambda: self.section_edit("clear", bar))]
         return items
+
+    def double_song(self):
+        self.edit()
+        n = studio.double_song(self.p)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("The song is empty or already as long as it can be (32 bars).")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"The song now plays twice over: {n} bars.")
 
     def set_fade(self, bars):
         self.edit()
@@ -1316,6 +1327,7 @@ class StudioPage:
                  ("Pan to the centre", lambda: self.pan_to(t, 0.0)) if abs(t.pan) > 0.01 else False,
                  ("Pan right", lambda: self.pan_to(t, 1.0)) if t.pan < 0.99 else False,
                  None,
+                 ("Freeze into a recording (the original is muted)", lambda: self.freeze(k)) if t.kind in ("melody", "drums") else False,
                  ("Move up", lambda: self.move(k, -1)) if k > 0 else False,
                  ("Move down", lambda: self.move(k, +1)) if k < len(self.p.tracks) - 1 else False,
                  None]
@@ -1456,6 +1468,18 @@ class StudioPage:
     def move(self, k, delta):
         self.edit()
         self.app.studio_selected = studio.move_track(self.p, k, delta)
+        self.app.show_page("studio")
+
+    def freeze(self, k):
+        """Make a recording of how a melody or drums track sounds, on a new track after it; the original is muted."""
+        self.edit()
+        new = studio.freeze_track(self.p, k)
+        if new is None:
+            self.app.studio_undo.pop()
+            self.app.set_status("This track can't be frozen (it has no sound yet, or the song already has the most tracks it can hold).")
+            return
+        self.app.studio_selected = k + 1
+        self.app.set_status("Froze the track into a recording right after it. The original is muted; un-mute it to hear the notes again.")
         self.app.show_page("studio")
 
     def reset_volume(self, t):
