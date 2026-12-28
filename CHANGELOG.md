@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.47.0: chord names over the bars, Plum look
+
+The piano roll can show the chord of each bar, a new Plum look, a soft band of light on the icon, 6 stab, chop and breath instruments and 60 presets (280 and 2,181 in all); the accuracy test now has 79 kinds of change (3,724 of 3,792 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
+
 ## 0.46.0: autosave setting, normalize all recordings, Sage look
 
 A Saving card in Settings to choose how often the Studio autosaves (or switch it off), a one-click way to normalize every recording in the song, a new Sage look, a thin shade on the icon's right edge, 6 mallet and bell instruments and 60 presets (274 and 2,121 in all); the accuracy test now has 76 kinds of change (3,580 of 3,648 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.

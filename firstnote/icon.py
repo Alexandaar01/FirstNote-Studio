@@ -108,6 +108,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - floor) + rim_colour * floor
     edge = np.exp(-np.maximum(tile_distance(x, y) + 2.0, 0.0) / 5.0)[..., None] * np.clip((x - TILE[0]) / (TILE[2] - TILE[0]) - 0.7, 0.0, 1.0)[..., None] * 0.06 * body[..., None]     # a thin shade along the right edge, so the tile has a little roundness
     rgb = rgb * (1 - edge)
+    cap = np.exp(-(((y - 150.0) / 30.0) ** 2))[..., None] * np.clip(1.0 - np.abs(x - 512.0) / 300.0, 0.0, 1.0)[..., None] * 0.04 * body[..., None]       # a soft band of light just under the top edge, like a glossy cap
+    rgb = rgb * (1 - cap) + 255.0 * cap
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it

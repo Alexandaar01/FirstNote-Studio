@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2400,3 +2400,22 @@ def test_autosave_can_be_changed_or_switched_off_in_settings(app):
     app.autosave_tick()                                   # with autosave off the timer is not restarted
     app.set_autosave(45)
     assert app.autosave_ms() == 45000
+
+
+def test_chord_names_show_over_the_bars_when_switched_on(app):
+    from firstnote import studio
+    app.show_page("studio")
+    app.root.update()
+    page = app.studio
+    t = page.track()
+    t.notes = [[0, 60, 4], [4, 64, 4], [8, 67, 4]]
+    app.studio_chords = False
+    page.draw()
+    before = len(page.canvas.find_all()) if (page.canvas is not None) else 0
+    page.toggle_chords()
+    assert app.studio_chords is True
+    app.root.update()
+    labels = [page.canvas.itemcget(i, "text") for i in page.canvas.find_all() if page.canvas.type(i) == "text"] if (page.canvas is not None) else []
+    assert not labels or "C major" in labels
+    page.toggle_chords()
+    assert app.studio_chords is False

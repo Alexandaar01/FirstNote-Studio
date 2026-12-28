@@ -605,6 +605,19 @@ NEW = {
                           presets={"Short": dict(decay=1.5), "Long": dict(decay=0.4), "Bright": dict(bright=0.5)}),
     "wood_chimes": _voice("Mallets", "Wood chimes", 13, ratios=[1, 2.9, 6.2], spectrum=[1, .5, .2], decay=9.0, bright=0.4, floor=0.0, attack=0.001, release=0.06, noise=0.1, noise_decay=120,
                           presets={"Short": dict(decay=14.0), "Long": dict(decay=5.0), "Soft": dict(noise=0.04)}),
+    # ---- added in 0.47.0
+    "vocal_chop": _voice("Voices", "Vocal chop", 85, spectrum="saw", floor=0.0, decay=7.0, attack=0.004, release=0.08, formants=AH, breath=0.01,
+                         presets={"Short": dict(decay=12.0), "Long": dict(decay=3.5), "Oh": dict(formants=OH)}),
+    "reed_lead": _voice("Synth leads", "Reed lead", 87, spectrum=[1, .08, .6, .05, .4, .03, .3], floor=1.0, decay=0.0, attack=0.03, release=0.14, vibrato=(5.2, 10, 0.3),
+                        presets={"Soft": dict(attack=0.1), "Plain": dict(vibrato=None), "Bright": dict(spectrum=[1, .3, .8, .2, .6, .15, .4])}),
+    "breath_pad": _voice("Synth pads", "Breath pad", 91, spectrum=[1, .08, .04], floor=1.0, decay=0.0, attack=0.5, release=0.9, unison=[-6, 6], breath=0.12,
+                         presets={"Slow": dict(attack=0.9), "Airy": dict(breath=0.22), "Soft": dict(breath=0.06)}),
+    "saw_stab": _voice("Synth plucks and arps", "Saw stab", 81, spectrum="saw", floor=0.0, decay=9.0, attack=0.002, release=0.08, unison=[-9, 0, 9], open=(8, 6, 0.1),
+                       presets={"Short": dict(decay=15.0), "Long": dict(decay=4.5), "Wide": dict(unison=[-20, -8, 8, 20])}),
+    "organ_stab": _voice("Keys", "Organ stab", 16, spectrum=[1, .8, .7, .55, .4, .3], floor=0.0, decay=8.0, attack=0.004, release=0.06,
+                         presets={"Short": dict(decay=14.0), "Long": dict(decay=4.0), "Soft": dict(spectrum=[1, .3, .2])}),
+    "brass_stab": _voice("Brass", "Brass stab", 61, spectrum="saw", floor=0.0, decay=6.0, attack=0.012, release=0.1, open=(3.0, 9, 0.1), res=0.4,
+                         presets={"Short": dict(decay=11.0), "Long": dict(decay=3.0), "Bright": dict(open=(5, 12, 0.08))}),
 }
 
 # Sound groups, in the order the sound browser shows them.

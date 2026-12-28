@@ -973,9 +973,12 @@ class StudioPage:
         for s in range(0, steps + 1, 4):   # a line for each beat, a stronger one for each bar
             strong = s % 16 == 0
             cv.create_line(x0 + s * sw, 0, x0 + s * sw, height, fill=mix(c["line"], c["muted"], 0.55) if strong else mix(c["card2"], c["line"], 0.6))
-        for bar in range((steps + 15) // 16):          # the number of each bar, small, in its top corner
+        names = studio.bar_chords(t, a.studio_page_start, (steps + 15) // 16) if getattr(a, "studio_chords", False) and t.kind == "melody" else []
+        for bar in range((steps + 15) // 16):          # the number of each bar, small, in its top corner (and the chord of the bar when that is on)
             cv.create_text(x0 + bar * 16 * sw + 5, 2, text=str(a.studio_page_start + bar + 1), anchor="nw", font=a.f_small,
                            fill=mix(c["muted"], c["card2"], 0.35))
+            if bar < len(names) and names[bar]:
+                cv.create_text(x0 + bar * 16 * sw + 24, 2, text=names[bar], anchor="nw", font=a.f_small, fill=c["accent"])
         self.playhead = cv.create_line(-5, 0, -5, height, fill=c["accent2"], width=2)
         self.height = height
         self.draw_lane()
@@ -1198,6 +1201,12 @@ class StudioPage:
         self.stop()
         self.play(first, min(last, self.p.bars), True)
         a.set_status(f"Looping bar {first + 1}" + (f" to {last}" if last - first > 1 else "") + " (press Stop to end).")
+
+    def toggle_chords(self):
+        a = self.app
+        a.studio_chords = not getattr(a, "studio_chords", False)
+        a.set_status("The chord of each bar shows at the top of the bar." if a.studio_chords else "Chord names are hidden.")
+        self.draw()
 
     def toggle_ghost(self):
         a = self.app
@@ -1438,6 +1447,7 @@ class StudioPage:
                       ("Make the picked notes twice as long", lambda: self.stretch_picked(2)) if picked else False,
                       ("Make the picked notes half as long", lambda: self.stretch_picked(0.5)) if picked else False,
                       (f"Take the notes out of bar {s // 16 + 1}", lambda: self.clear_bar(s // 16)) if 0 <= s < steps else False, None]
+            items += [("Show the chord of each bar: " + ("turn off" if getattr(self.app, "studio_chords", False) else "turn on"), self.toggle_chords)]
             items += [("Show the other tracks' notes faintly behind these: " + ("turn off" if getattr(self.app, "studio_ghost", True) else "turn on"), self.toggle_ghost), None]
             items += [("Make the rows taller", lambda: self.roll_zoom(+1)) if self.row_h < 22 else False,
                       ("Make the rows shorter", lambda: self.roll_zoom(-1)) if self.row_h > 10 else False, None]
