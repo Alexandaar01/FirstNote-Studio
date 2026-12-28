@@ -618,6 +618,19 @@ NEW = {
                          presets={"Short": dict(decay=14.0), "Long": dict(decay=4.0), "Soft": dict(spectrum=[1, .3, .2])}),
     "brass_stab": _voice("Brass", "Brass stab", 61, spectrum="saw", floor=0.0, decay=6.0, attack=0.012, release=0.1, open=(3.0, 9, 0.1), res=0.4,
                          presets={"Short": dict(decay=11.0), "Long": dict(decay=3.0), "Bright": dict(open=(5, 12, 0.08))}),
+    # ---- added in 0.48.0
+    "dust_piano": _voice("Keys", "Dust piano", 0, ratios=[1, 2.0, 3.0, 4.0], spectrum=[1, .4, .2, .08], decay=3.4, bright=0.4, floor=0.0, attack=0.004, release=0.35, noise=0.05, tremolo=(0.7, 0.06),
+                         presets={"Soft": dict(bright=0.2), "Worn": dict(noise=0.1), "Long": dict(decay=1.8)}),
+    "dulcitone": _voice("Keys", "Dulcitone", 8, ratios=[1, 2.0, 4.1], spectrum=[1, .35, .1], decay=4.5, bright=0.5, floor=0.0, attack=0.002, release=0.25,
+                        presets={"Soft": dict(bright=0.25), "Long": dict(decay=2.5), "Short": dict(decay=7.0)}),
+    "fat_mono_bass": _voice("Bass", "Fat mono bass", 38, spectrum="saw", floor=0.5, decay=0.7, attack=0.004, release=0.07, unison=[-6, 0, 6], open=(4.0, 5, 0.12),
+                            presets={"Short": dict(decay=2.0), "Long": dict(decay=0.2), "Round": dict(open=(2.0, 4, 0.2))}),
+    "ribbon_lead": _voice("Synth leads", "Ribbon lead", 82, spectrum=[1, .1, .5, .05, .3, .03], floor=1.0, decay=0.0, attack=0.02, release=0.16, vibrato=(5.0, 14, 0.35),
+                         presets={"Soft": dict(attack=0.1), "Plain": dict(vibrato=None), "Bright": dict(spectrum=[1, .3, .7, .2, .5, .1])}),
+    "shimmer_pad": _voice("Synth pads", "Shimmer pad", 92, ratios=[1, 2.0, 3.0], spectrum=[1, .5, .35, .2], floor=1.0, decay=0.0, attack=0.7, release=1.2, unison=[-12, 0, 12], tremolo=(4.5, 0.08),
+                          presets={"Slow": dict(attack=1.2), "Wide": dict(unison=[-22, -8, 8, 22]), "Soft": dict(spectrum=[1, .25, .1])}),
+    "crystal_pad": _voice("Synth pads", "Crystal pad", 93, ratios=[1, 3.0, 5.0, 7.0], spectrum=[1, .3, .2, .1], floor=1.0, decay=0.0, attack=0.5, release=1.0, unison=[-5, 5],
+                          presets={"Slow": dict(attack=1.0), "Warm": dict(spectrum=[1, .12, .06]), "Wide": dict(unison=[-14, -4, 4, 14])}),
 }
 
 # Sound groups, in the order the sound browser shows them.
