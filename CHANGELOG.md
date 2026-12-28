@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.65.0: Learn score meter and streak, library tiles, History bars, Carbon look
+
+Learn has a score meter and a daily practice streak (and its Hard level is no longer cut off in a narrow window), the Song library has tiles, History shows a bar for each check, there is a new Carbon look, a soft glint in the icon's lower right, 6 woodwind, guitar, keys, lead, bass and pad instruments and 60 presets (388 instruments, 3,261 presets). The accuracy check now has 133 kinds of change (6,283 of 6,384 found, none of 90 random melodies flagged).
+
 ## 0.64.0: a match meter, a friendly empty page, a Paper look
 
 Every check result has a half-circle match meter, the results area shows three plain steps before you check anything, page titles under the banners no longer repeat the banner, there is a new Paper look, a second thin ribbon of light behind the icon's mark, 6 woodwind, string, keys, lead, bass and pad instruments and 60 presets (382 instruments, 3,201 presets). The accuracy check now has 130 kinds of change (6,142 of 6,240 found, none of 90 random melodies flagged).

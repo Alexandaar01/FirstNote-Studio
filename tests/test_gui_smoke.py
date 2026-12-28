@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "ink", "neon", "paper", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "ink", "neon", "paper", "carbon", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2824,3 +2824,24 @@ def _all_widgets(w):
         out.append(child)
         out.extend(_all_widgets(child))
     return out
+
+
+def test_learn_score_ring_library_tiles_and_history_bars(app, tmp_path, monkeypatch):
+    from firstnote import history
+    app.show_page("learn")
+    app.root.update()
+    view = app.learn_view if hasattr(app, "learn_view") else None
+    ring = [w for w in _all_widgets(app.main) if isinstance(w, tk.Canvas) and int(w.cget("width")) == 130 and int(w.cget("height")) == 88]
+    assert ring and ring[0].find_all()                                   # the score ring is drawn, even with no answers yet
+    app.show_page("library")
+    app.root.update()
+    tiles = [w for w in _all_widgets(app.main) if isinstance(w, tk.Canvas) and int(w.cget("height")) == 78]
+    assert len(tiles) == 3
+    monkeypatch.setattr(history, "path", lambda: str(tmp_path / "history.json"))
+    import json
+    (tmp_path / "history.json").write_text(json.dumps([{"file": "a.mid", "verdict": "CLOSE", "when": "today", "notes": 12, "closest": "Song", "score": 0.7},
+                                                        {"file": "b.mid", "verdict": "DIFFERENT", "when": "today", "notes": 9, "closest": "", "score": 0.0}]))
+    app.show_page("history")
+    app.root.update()
+    bars = [w for w in _all_widgets(app.main) if isinstance(w, tk.Canvas) and int(w.cget("width")) == 84 and int(w.cget("height")) == 12]
+    assert len(bars) == 2 and app.main.winfo_reqwidth() <= app.scroll.winfo_width()

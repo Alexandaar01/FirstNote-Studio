@@ -144,6 +144,9 @@ THEMES = {
     "paper": dict(bg="#f4f1ea", card="#fffdf8", card2="#efe9dc", text="#1d1a16", muted="#74695a",           # printed paper: warm white, black ink and one red stamp
                   accent="#d23c32", accent2="#2c5f9e", line="#ddd4c2", entry="#faf7f0", rail="#efeadd",
                   good="#3b8f55", warn="#b87a08", bad="#c62d3b", key_white="#ffffff", key_black="#2a241c"),
+    "carbon": dict(bg="#101112", card="#191b1d", card2="#222527", text="#eceeef", muted="#8e969a",           # carbon fibre: neutral black-grey with a hot orange accent
+                   accent="#ff7a1a", accent2="#ffc247", line="#2b2f31", entry="#0b0c0d", rail="#141617",
+                   good="#6fd08c", warn="#ffc247", bad="#ff6358", key_white="#eceeef", key_black="#141617"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -1600,8 +1603,13 @@ class App:
         row.pack(fill="x")
         self.label(row, "Songs you can compare with", "h2").pack(side="left")
         self.label(row, f"   {n:,} songs · {mb:.1f} MB on disk", "small").pack(side="left")
+        tiles = tk.Frame(top, bg=c["card"])
+        tiles.pack(fill="x", pady=(10, 0))
+        self.stat_tile(tiles, f"{n:,}", "songs in your library").pack(side="left")
+        self.stat_tile(tiles, f"{mb:.1f} MB", "kept on disk").pack(side="left", padx=10)
+        self.stat_tile(tiles, str(len(sources.SOURCES)), "free song sources").pack(side="left")
         find = tk.Frame(top, bg=c["card"])
-        find.pack(fill="x", pady=(10, 0))
+        find.pack(fill="x", pady=(12, 0))
         self.find_text = tk.StringVar()
         e = self.entry(find, self.find_text)
         e.pack(side="left", fill="x", expand=True, ipady=5)
@@ -1767,7 +1775,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("Ink", "ink"), ("Neon", "neon"), ("Paper", "paper"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("Ink", "ink"), ("Neon", "neon"), ("Paper", "paper"), ("Carbon", "carbon"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))
@@ -2213,6 +2221,16 @@ class App:
             pass
         self.build()
 
+    def stat_tile(self, parent, number, caption):
+        """A small rounded tile with a big number and a few words under it."""
+        c = self.c
+        w = max(150, self.f_title.measure(number) + 40, self.f_small.measure(caption) + 32)
+        cv = tk.Canvas(parent, width=w, height=78, bg=parent["bg"], highlightthickness=0, bd=0)
+        rounded(cv, 1, 1, w - 1, 77, 12, fill=mix(c["card"], c["accent"], 0.10), outline=mix(c["line"], c["accent"], 0.3))
+        cv.create_text(16, 30, text=number, anchor="w", fill=c["text"], font=self.f_title)
+        cv.create_text(17, 58, text=caption, anchor="w", fill=c["muted"], font=self.f_small)
+        return cv
+
     def empty_state(self, parent):
         """What the results area shows before a check: three plain steps, with a picture of a gauge, instead of a lonely line of text."""
         c = self.c
@@ -2481,6 +2499,12 @@ class App:
             line.pack(fill="x", pady=3)
             tk.Label(line, text=e["verdict"], font=self.f_small, fg="#ffffff", bg=palette.get(e["verdict"], c["muted"]),
                      width=14, pady=2).pack(side="left")
+            bar = tk.Canvas(line, width=84, height=12, bg=c["card"], highlightthickness=0, bd=0)       # a small bar showing how close the closest match was
+            bar.pack(side="right", padx=(8, 8))
+            share = max(0.0, min(1.0, float(e.get("score") or 0)))
+            rounded(bar, 0, 2, 83, 10, 4, fill=mix(c["card"], c["line"], 0.8), outline="")
+            if share > 0.02:
+                rounded(bar, 0, 2, max(8, 83 * share), 10, 4, fill=palette.get(e["verdict"], c["muted"]), outline="")
             info = tk.Frame(line, bg=c["card"])
             info.pack(side="left", fill="x", expand=True, padx=10)
             self.label(info, os.path.basename(e["file"]), "body").pack(anchor="w")
@@ -2523,7 +2547,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 382 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 388 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",

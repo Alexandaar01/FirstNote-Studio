@@ -121,3 +121,20 @@ def test_tempo_questions_change_only_the_speed_and_get_harder():
             assert q["answer"] == ("Faster" if gap_b < gap_a else "Slower") and q["choices"] == ["Faster", "Slower"]
     assert learn.render(learn.question("tempo", 2, random.Random(1))).size > 0
     assert len(learn.cheat_sheet("tempo")) == 2 and "tempo" in learn.EXERCISES
+
+
+def test_practice_days_make_a_streak():
+    prefs = {}
+    assert learn.day_streak(prefs, 100) == 0
+    for d in (97, 98, 99, 100):
+        learn.record_day(prefs, d)
+    learn.record_day(prefs, 100)                       # the same day twice counts once
+    assert prefs["learn_days"] == [97, 98, 99, 100] and learn.day_streak(prefs, 100) == 4
+    assert learn.day_streak(prefs, 101) == 4           # not yet practised today: the streak is still alive until the day is over
+    assert learn.day_streak(prefs, 102) == 0           # a whole day missed ends it
+    prefs["learn_days"] = [1, 2, 3, 50, 51]
+    assert learn.day_streak(prefs, 51) == 2
+    for d in range(200, 300):
+        learn.record_day(prefs, d)
+    assert len(prefs["learn_days"]) == 60              # only the last 60 days are kept
+    assert learn.day_streak({"learn_days": ["junk", None, 5]}, 5) == 1

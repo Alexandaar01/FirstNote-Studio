@@ -172,6 +172,25 @@ def record_answer(prefs, kind, level, correct):
     return score
 
 
+def record_day(prefs, day):
+    """Note that the person practised on `day` (a whole number of days, such as days since 1970). Keeps the last 60 different days."""
+    days = [d for d in prefs.get("learn_days", []) if isinstance(d, int)]
+    if int(day) not in days:
+        days.append(int(day))
+    prefs["learn_days"] = sorted(days)[-60:]
+
+
+def day_streak(prefs, today):
+    """How many days in a row, ending today (or yesterday, so the streak is not lost before you have practised today), you practised."""
+    days = {d for d in prefs.get("learn_days", []) if isinstance(d, int)}
+    day = int(today) if int(today) in days else int(today) - 1
+    n = 0
+    while day in days:
+        n += 1
+        day -= 1
+    return n
+
+
 def get_score(prefs, kind, level):
     book = prefs.get("learn", {}) if isinstance(prefs.get("learn"), dict) else {}
     s = book.get(f"{kind}:{level}")
