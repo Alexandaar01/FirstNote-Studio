@@ -36,6 +36,8 @@ class MixerView:
         hear = self.small_button(row2, "Hear...", lambda: page.hear_menu(hear))
         hear.pack(side="left")
         self.small_button(row2, "Mix report", page.show_mix_report).pack(side="left", padx=(6, 0))
+        ab = self.small_button(row2, "Mix A/B...", lambda: page.ab_menu(ab))
+        ab.pack(side="left", padx=(6, 0))
         self.small_button(row2, "Reset mix", page.reset_mix).pack(side="right")
         self.small_button(row2, "Compare with a song...", page.compare_reference).pack(side="right", padx=(0, 6))
         self.small_button(row2, "Suggest a master", page.suggest_master).pack(side="right", padx=(0, 6))

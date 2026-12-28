@@ -67,6 +67,12 @@ class PresetWindow:
         a.label(row2, "Save what you have as your own preset:", "small").pack(side="left", padx=(0, 6))
         for text, kind_ in (("Track setup", "setup"), ("Effect chain", "chain"), ("Master chain", "master")):
             FlatButton(row2, text, lambda k=kind_: self.save_mine(k), a, kind="secondary").pack(side="left", padx=2)
+        row3 = tk.Frame(body, bg=c["card"])
+        row3.pack(fill="x", pady=(6, 0))
+        a.label(row3, "Share or bring in:", "small").pack(side="left", padx=(0, 6))
+        FlatButton(row3, "Save mine to a file...", self.export_file, a, kind="secondary").pack(side="left", padx=2)
+        FlatButton(row3, "Open a presets file...", self.import_file, a, kind="secondary").pack(side="left", padx=2)
+        FlatButton(row3, "Match a list of sound names...", self.match_file, a, kind="secondary").pack(side="left", padx=2)
         self.query.trace_add("write", lambda *_: self.fill())
         self.list.bind("<<ListboxSelect>>", lambda e: self.describe())
         self.list.bind("<Double-Button-1>", lambda e: self.use())
@@ -211,6 +217,60 @@ class PresetWindow:
         presets.save_store(self.store)
         self.fill()
         self.detail.config(text=f"Saved \"{name.strip()}\" to your presets (press Mine above the list to see all your own).")
+
+    def export_file(self):
+        from tkinter import filedialog
+        if not self.store["mine"]:
+            self.detail.config(text="You have no presets of your own yet. Save a track setup, effect chain or master chain first.")
+            return
+        path = filedialog.asksaveasfilename(parent=self.win, defaultextension=".json", filetypes=[("FirstNote presets", "*.json")], initialfile="my presets.json")
+        if path:
+            n = presets.export_mine(self.store, path)
+            self.detail.config(text=f"Saved {n} preset{'s' if n != 1 else ''} to {path.split('/')[-1].split(chr(92))[-1]}.")
+
+    def import_file(self):
+        from tkinter import filedialog
+        path = filedialog.askopenfilename(parent=self.win, filetypes=[("FirstNote presets", "*.json"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            added, skipped = presets.import_mine(self.store, path)
+        except ValueError as e:
+            self.detail.config(text=f"{e}.")
+            return
+        presets.save_store(self.store)
+        self.fill()
+        self.detail.config(text=f"Added {added} preset{'s' if added != 1 else ''} to your own" + (f" ({skipped} could not be used)." if skipped else "."))
+
+    def match_file(self):
+        from tkinter import filedialog
+        path = filedialog.askopenfilename(parent=self.win, title="Choose a text file with one sound name on each line", filetypes=[("Text", "*.txt"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            names = presets.read_name_list(path)
+        except ValueError as e:
+            self.detail.config(text=f"{e}.")
+            return
+        self.show_matches(presets.match_names(names, presets.everything(self.store)))
+
+    def show_matches(self, results):
+        """A window listing each name and the nearest FirstNote sound, with how sure the match is."""
+        a, c = self.app, self.app.c
+        from .gui import FlatButton
+        win = self.match_win = tk.Toplevel(a.root, bg=c["bg"])
+        win.title("Nearest sounds")
+        win.transient(a.root)
+        body = tk.Frame(win, bg=c["card"], padx=16, pady=12)
+        body.pack(fill="both", expand=True, padx=10, pady=10)
+        a.label(body, "Nearest FirstNote sounds", "h2").pack(anchor="w")
+        a.label(body, "A guide only: it compares the words in each name, so listen before you trust it.", "small").pack(anchor="w", pady=(2, 8))
+        box = tk.Text(body, width=70, height=16, font=a.f_body, bg=c["entry"], fg=c["text"], relief="flat", highlightthickness=0, wrap="none")
+        box.pack(fill="both", expand=True)
+        lines = [f"{name}  ->  " + (f"{p['name']}  ({q})" if p else "no close match") for name, p, q in results]
+        box.insert("1.0", "\n".join(lines) or "The file had no names in it.")
+        box.config(state="disabled")
+        FlatButton(body, "Close", win.destroy, a, kind="secondary").pack(anchor="e", pady=(10, 0))
 
     def close(self, refresh=False):
         try:

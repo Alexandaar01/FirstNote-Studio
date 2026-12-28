@@ -2478,6 +2478,37 @@ class StudioPage:
     def hear_menu(self, widget):
         self.app.popup_menu(self.hear_items(), types.SimpleNamespace(x_root=widget.winfo_rootx(), y_root=widget.winfo_rooty() + widget.winfo_height()))
 
+    def ab_items(self):
+        mixes = getattr(self, "ab_mixes", {})
+        items = [("Remember this mix as A", lambda: self.remember_ab("A")), ("Remember this mix as B", lambda: self.remember_ab("B"))]
+        for slot in ("A", "B"):
+            if slot in mixes:
+                items.append((f"Go to mix {slot}", lambda s=slot: self.go_to_ab(s)))
+        return items
+
+    def ab_menu(self, widget):
+        self.app.popup_menu(self.ab_items(), types.SimpleNamespace(x_root=widget.winfo_rootx(), y_root=widget.winfo_rooty() + widget.winfo_height()))
+
+    def remember_ab(self, slot):
+        if not hasattr(self, "ab_mixes"):
+            self.ab_mixes = {}
+        self.ab_mixes[slot] = studio.remember_mix(self.p)
+        self.app.set_status(f"Remembered this mix as {slot}. Change the faders, then pick Go to mix {slot} to come back (kept until you close the app).")
+
+    def go_to_ab(self, slot):
+        snap = getattr(self, "ab_mixes", {}).get(slot)
+        if snap is None:
+            self.app.set_status(f"Mix {slot} has not been remembered yet.")
+            return
+        self.edit()
+        n = studio.go_to_mix(self.p, snap)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status(f"The song is already mixed like {slot}.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Back to mix {slot}: {n} track{'s' if n != 1 else ''} changed. Undo brings the other mix back.")
+
     def hear_only(self, which):
         self.edit()
         n = studio.hear_only(self.p, which)

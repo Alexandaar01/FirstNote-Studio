@@ -1089,3 +1089,19 @@ def test_matching_the_other_tracks_to_one_track():
     silent = studio.new_project()
     silent.tracks = [studio.Track("x", "melody"), studio.Track("y", "melody", notes=[[0, 60, 4]])]
     assert studio.match_loudness_to_track(silent, 0) == 0                                   # a silent track cannot be matched to
+
+
+def test_two_mixes_can_be_remembered_and_swapped():
+    p = studio.Project(100, 2, [studio.Track("Keys"), studio.Track("Bass"), studio.Track("Drums", "drums")])
+    snap_a = studio.remember_mix(p)
+    assert studio.mix_differences(p, snap_a) == 0
+    p.tracks[0].volume, p.tracks[1].pan, p.tracks[2].mute = 0.3, -0.5, True
+    assert studio.mix_differences(p, snap_a) == 3
+    snap_b = studio.remember_mix(p)
+    assert studio.go_to_mix(p, snap_a) == 3
+    assert (p.tracks[0].volume, p.tracks[1].pan, p.tracks[2].mute) == (0.8, 0.0, False)
+    p.tracks[1].name = "Renamed"                                        # a renamed track is left alone
+    p.tracks[1].volume = 0.1
+    assert studio.go_to_mix(p, snap_b) == 2 and p.tracks[1].volume == 0.1 and p.tracks[0].volume == 0.3
+    p.tracks.append(studio.Track("New"))                                # an added track is left alone
+    assert studio.go_to_mix(p, snap_b) == 0 and len(p.tracks) == 4

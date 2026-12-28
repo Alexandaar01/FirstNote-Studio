@@ -131,3 +131,48 @@ def test_a_damaged_presets_file_is_ignored(tmp_path):
     path.write_text(json.dumps({"favorites": [1, "ok"], "mine": [{"kind": "chain", "name": "x", "data": {"rack": [{"type": "nope"}, {"type": "eq"}]}}, "junk", {"kind": "zzz"}]}))
     s = presets.load_store(str(path))
     assert s["favorites"] == ["ok"] and len(s["mine"]) == 1 and len(s["mine"][0]["data"]["rack"]) == 1
+
+
+def test_presets_can_be_saved_to_a_file_and_brought_back(tmp_path):
+    store = presets.load_store(str(tmp_path / "a.json"))
+    track = studio.Track("t", "melody", sound="piano")
+    track.rack = [rack.new_effect("reverb", "Concert hall")]
+    presets.add_mine(store, "chain", "My hall", track, None)
+    presets.add_mine(store, "setup", "My piano", track, None)
+    path = str(tmp_path / "share.json")
+    assert presets.export_mine(store, path) == 2 and presets.export_mine(store, path, ids={"mine:chain:My hall"}) == 1
+    presets.export_mine(store, path)
+    other = {"favorites": [], "mine": []}
+    assert presets.import_mine(other, path) == (2, 0) and {p["name"] for p in other["mine"]} == {"My hall", "My piano"}
+    assert presets.import_mine(other, path) == (2, 0) and len(other["mine"]) == 2                    # importing twice does not duplicate
+    assert other["mine"][0]["data"]["rack"][0]["type"] == "reverb"
+    junk = tmp_path / "junk.json"
+    junk.write_text("not json at all")
+    with pytest.raises(ValueError, match="could not be read"):
+        presets.import_mine(other, str(junk))
+    wrong = tmp_path / "wrong.json"
+    wrong.write_text('{"hello": 1}')
+    with pytest.raises(ValueError, match="not a FirstNote presets file"):
+        presets.import_mine(other, str(wrong))
+    mixed = tmp_path / "mixed.json"
+    mixed.write_text('{"format": "firstnote-presets", "presets": [{"kind": "nonsense", "name": "x"}, {"kind": "chain", "name": "ok", "data": {"rack": []}}, 5]}')
+    assert presets.import_mine(other, str(mixed)) == (1, 2)                                          # bad entries are skipped, good ones kept
+    big = tmp_path / "big.json"
+    big.write_text(" " * (presets.MAX_FILE + 1))
+    with pytest.raises(ValueError, match="too big"):
+        presets.import_mine(other, str(big))
+
+
+def test_sound_names_are_matched_to_the_nearest_firstnote_sound(tmp_path):
+    res = dict((n, (p, q)) for n, p, q in presets.match_names(["Grand Piano", "Warm Pad", "Electric Bass", "Church Organ", "zzzz qqqq", "Acoustic guitar (steel)"]))
+    assert res["Grand Piano"][0] is not None and res["Grand Piano"][1] != "none" and ("piano" in res["Grand Piano"][0]["name"].lower() or "piano" in res["Grand Piano"][0]["tags"])
+    assert res["Warm Pad"][0] is not None and "pad" in res["Warm Pad"][0]["name"].lower()
+    assert res["Electric Bass"][0] is not None and "bass" in res["Electric Bass"][0]["name"].lower()
+    assert res["Church Organ"][1] in ("exact", "close") and "organ" in res["Church Organ"][0]["name"].lower()
+    assert res["zzzz qqqq"] == (None, "none")
+    assert res["Acoustic guitar (steel)"][1] == "exact"
+    names = tmp_path / "names.txt"
+    names.write_text("Grand Piano\n\n  Warm Pad  \n")
+    assert presets.read_name_list(str(names)) == ["Grand Piano", "Warm Pad"]
+    with pytest.raises(ValueError):
+        presets.read_name_list(str(tmp_path / "missing.txt"))
