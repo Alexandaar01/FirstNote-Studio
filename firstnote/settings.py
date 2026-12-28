@@ -7,6 +7,9 @@ import json
 import os
 
 DEFAULTS = {
+    "text_size": "normal",             # how big the writing is: "normal", "large" or "xlarge"
+    "window": "",                      # the window's size and place when you last closed it, like "1200x800+40+30"
+    "calm_header": False,              # True keeps the wave in the header still
     "wav_loudness": "peak",            # saving a song as WAV: "peak" (just under full scale), "streaming" (about -14 dB average) or "loud" (about -9 dB)
     "autosave_seconds": 45,            # the Studio copies an unsaved song to a safe place this often (0 = never)
     "check_updates_on_start": False,   # opt-in: asks GitHub if a new version exists
