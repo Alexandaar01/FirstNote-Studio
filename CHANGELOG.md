@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.59.0: make room in a crowded mix, save the mix report, Glacier look
+
+A crowded mix can be tidied with one button (Make room), the mix report can be saved as a text file, a list of effect names can be matched to FirstNote's nearest effects, there is a new Glacier look, a faint reflected light on the icon's right side, 6 woodwind, guitar, mallet, lead, bass and pad instruments and 60 presets (352 instruments, 2,901 presets). The accuracy check now has 115 kinds of change (5,434 of 5,520 found, none of 90 random melodies flagged). This finishes the mixing and mastering stage of the plan.
+
 ## 0.58.0: check a recording, soften clipping, flip left and right, Mocha look
 
 A recording can be checked in plain words and a clipped (too loud) one can be smoothed, the whole song can be flipped left to right, there is a new Mocha look, a thin soft line of light under the icon's top edge, 6 string, world, keys, lead, bass and pad instruments and 60 presets (346 instruments, 2,841 presets). The accuracy check now has 112 kinds of change (5,293 of 5,376 found, none of 90 random melodies flagged).

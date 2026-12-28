@@ -1148,3 +1148,31 @@ def test_flip_left_and_right():
     p.tracks[0].pan, p.tracks[1].pan = -0.6, 0.25
     assert studio.flip_left_right(p) == 2 and (p.tracks[0].pan, p.tracks[1].pan, p.tracks[2].pan) == (0.6, -0.25, 0.0)
     assert studio.flip_left_right(studio.Project(100, 2, [studio.Track("A")])) == 0
+
+
+def _crowded_project(sound="sine_sub"):
+    p = studio.Project(100, 1, [])
+    for name, pitch, vol in (("Low A", 33, 0.9), ("Low B", 36, 0.7), ("Low C", 38, 0.6), ("Lead", 84, 0.5)):
+        t = studio.Track(name, "melody", sound=sound if pitch < 60 else "piano", volume=vol)
+        t.notes = [[0, pitch, 8], [8, pitch + 2, 8]]
+        p.tracks.append(t)
+    return p
+
+
+def test_make_room_cuts_the_crowded_part_on_all_but_the_strongest_track():
+    p = _crowded_project()
+    band, cut, skipped = studio.make_room(p)
+    assert band == "bass" and len(cut) == 2 and not skipped and "Lead" not in cut
+    cut_tracks = [t for t in p.tracks if t.name in cut]
+    assert all(len(t.rack) == 1 and t.rack[0]["type"] == "eq" and t.rack[0]["p"]["low"] < 0 for t in cut_tracks)
+    keep = [t for t in p.tracks if t.name.startswith("Low") and t.name not in cut][0]
+    assert not keep.rack and not [t for t in p.tracks if t.name == "Lead"][0].rack
+    again = studio.make_room(p)                                                  # a second go leaves tracks that already have an Equalizer alone
+    assert again is not None and not again[1] and sorted(again[2]) == sorted(cut)
+    assert studio.make_room(studio.Project(100, 1, [studio.Track("Solo", notes=[[0, 60, 4]])])) is None
+
+
+def test_the_mix_report_can_be_written_as_text():
+    p = _crowded_project()
+    text = studio.mix_report_text(p)
+    assert text.startswith("Mix report for a song of 1 bars") and "Loudness:" in text and "Tone:" in text

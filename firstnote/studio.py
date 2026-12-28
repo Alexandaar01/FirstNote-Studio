@@ -1967,6 +1967,14 @@ def section_loudness(p, y, sr=SR):
     return out
 
 
+def mix_report_text(p, sr=SR):
+    """The mix report as plain text (a title line, then one line for each finding) for saving to a file."""
+    lines = [f"Mix report for a song of {p.bars} bars at {p.bpm:g} beats a minute", ""]
+    lines += [f"{title}: {text}" for title, text in mix_report(p, sr)]
+    lines += ["", "Measured on the song as it would be saved as a WAV file. A guide, not a rule: trust your ears.", ""]
+    return "\n".join(lines)
+
+
 def mix_report(p, sr=SR):
     """The whole mix check in plain sentences, as [(title, sentence)]: loudness, punch, tone, mono, width and the loudness of each part."""
     mix = render_stereo(p, sr)
@@ -2034,6 +2042,35 @@ def crowded_band(p, sr=SR):
             crowd[names[max(range(3), key=lambda i: shares[i])]].append(t.name)
     worst = max(names, key=lambda n: len(crowd[n]))
     return (worst, crowd[worst]) if len(crowd[worst]) >= 3 else None
+
+
+ROOM_CUTS = {"bass": dict(low=-5.0, low_freq=150.0), "middle": dict(mid1=-4.0, mid1_freq=800.0, mid1_q=0.8), "treble": dict(high=-4.0, high_freq=6000.0)}
+
+
+def make_room(p, sr=SR):
+    """When three or more tracks pile up in the same part of the sound (see crowded_band), cut that part a little on every one of them except
+    the track that has the most of it, using an Equalizer at the end of the rack. Tracks that already have an Equalizer, or a full rack, are
+    left alone. Returns (band name, [names of the tracks that were cut], [names that were left alone]), or None if nothing is crowded."""
+    found = crowded_band(p, sr)
+    if found is None:
+        return None
+    band, names = found
+    idx = ("bass", "middle", "treble").index(band)
+    crowd = [t for t in audible(p) if t.name in names]
+    share = {id(t): (tone_shares(render_track(p, t, sr), sr) or (0, 0, 0))[idx] for t in crowd}
+    keep = max(crowd, key=lambda t: share[id(t)])
+    cut, skipped = [], []
+    for t in crowd:
+        if t is keep:
+            continue
+        if any(e.get("type") == "eq" for e in t.rack) or len(t.rack) >= rack.MAX_SLOTS:
+            skipped.append(t.name)
+            continue
+        e = rack.new_effect("eq")
+        e["p"].update(ROOM_CUTS[band])
+        t.rack.append(rack.clean_effect(e))
+        cut.append(t.name)
+    return band, cut, skipped
 
 
 SPACES = ("Small room", "Warm room", "Concert hall", "Cathedral", "Vocal plate", "Spring tank")       # the reverb presets offered by "Add space"

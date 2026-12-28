@@ -2426,6 +2426,24 @@ class StudioPage:
         self.app.show_page("studio")
         self.app.set_status(f"Added {new.name}: the original sits a little left and the copy, a hair later, a little right.")
 
+    def make_room(self):
+        if studio.is_empty(self.p):
+            self.app.set_status("The song is empty, so there is nothing to check yet.")
+            return
+        self.edit()
+        found = studio.make_room(self.p)
+        if found is None:
+            self.app.studio_undo.pop()
+            self.app.set_status("No part of the sound is crowded (three or more tracks sharing the same bass, middle or treble), so nothing was cut.")
+            return
+        band, cut, skipped = found
+        if not cut:
+            self.app.studio_undo.pop()
+            self.app.set_status(f"The {band} is crowded, but the tracks in it already have an Equalizer (or a full rack), so nothing was changed: {', '.join(skipped)}.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"The {band} was crowded, so the Equalizer on {', '.join(cut)} now cuts it a little to leave room for the track that has most of it. Open Effects rack to change it; Undo takes it away.")
+
     def flip_sides(self):
         self.edit()
         n = studio.flip_left_right(self.p)
@@ -2472,7 +2490,20 @@ class StudioPage:
             row.pack(fill="x", pady=3)
             a.label(row, title, "small").pack(anchor="w")
             a.label(row, text, "body", wraplength=520).pack(anchor="w")
-        FlatButton(body, "Close", win.destroy, a, kind="secondary").pack(anchor="e", pady=(12, 0))
+        buttons = tk.Frame(body, bg=c["card"])
+        buttons.pack(fill="x", pady=(12, 0))
+        FlatButton(buttons, "Make room", self.make_room, a, kind="secondary").pack(side="left")
+        FlatButton(buttons, "Save as text...", self.save_mix_report, a, kind="secondary").pack(side="left", padx=6)
+        FlatButton(buttons, "Close", win.destroy, a, kind="secondary").pack(side="right")
+
+    def save_mix_report(self):
+        from tkinter import filedialog
+        path = filedialog.asksaveasfilename(parent=self.report_win, defaultextension=".txt", filetypes=[("Text", "*.txt")], initialfile="mix report.txt")
+        if not path:
+            return
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(studio.mix_report_text(self.p))
+        self.app.set_status("Saved the mix report as a text file.")
 
     def draw_bands(self, parent, bands):
         """The sound's shape: eight bars from low to high pitch, taller where there is more energy."""
