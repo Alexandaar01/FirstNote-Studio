@@ -2459,7 +2459,7 @@ def test_wav_loudness_setting_and_the_mixer_loudness_buttons(app, tmp_path):
     assert "dips" in app.status_text.get() or "no kick" in app.status_text.get()
     page.show_mix_report()
     app.root.update()
-    assert page.report_win is not None and page.report_win.winfo_exists()
+    assert page.report_win is not None and page.report_win.winfo_exists() and page.band_canvas.winfo_exists()
     page.report_win.destroy()
     labels = [i[0] for i in page.hear_items() if i]
     assert "Hear everything (clear every solo)" in labels and any(x.startswith("Hear only") for x in labels)

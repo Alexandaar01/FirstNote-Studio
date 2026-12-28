@@ -1876,6 +1876,13 @@ def mix_report(p, sr=SR):
     loss = mono_loss_db(mix)
     out.append(("In mono", "no change." if loss is None or loss < 0.5 else f"it gets {loss:.1f} dB quieter" + (", which is fine." if loss < 3 else ", so parts may fade on a phone speaker.")))
     out.append(("Width", width_words(stereo_width(mix)).capitalize() + "."))
+    tracks = track_report(p, sr)
+    if len(tracks) >= 2:
+        out.append(("Tracks", f"Loudest: {tracks[0][0]} ({tracks[0][1]:.0f} dB). Quietest: {tracks[-1][0]} ({tracks[-1][1]:.0f} dB)."
+                    + (" They are far apart: try Balance levels." if tracks[0][1] - tracks[-1][1] > 12 else "")))
+    crowd = crowded_band(p, sr)
+    if crowd:
+        out.append(("Crowded", f"{len(crowd[1])} tracks ({', '.join(crowd[1][:4])}) all live mostly in the {crowd[0]}; try moving one an octave or changing its sound so they do not fight."))
     parts = section_loudness(p, mix, sr)
     if len(parts) >= 2:
         loud, quiet = max(parts, key=lambda x: x[2]), min(parts, key=lambda x: x[2])
@@ -1884,6 +1891,45 @@ def mix_report(p, sr=SR):
         text += (f"{loud[0]} is {gap:.0f} dB louder than {quiet[0]}." if gap >= 3 else "The parts are about equally loud.")
         out.append(("Parts", text))
     return out
+
+
+BAND_EDGES = (0, 60, 120, 250, 500, 1000, 2000, 4000, 22050)       # eight bands, in Hz, for the sound-shape bars
+BAND_NAMES = ("Sub", "Bass", "Low mid", "Mid", "Upper mid", "Presence", "Treble", "Air")
+
+
+def band_levels(y, sr=SR):
+    """The sound's energy in eight bands (see BAND_EDGES) as dB relative to the loudest band (0 is the loudest, negative the rest, floor -60).
+    None for silence."""
+    y = np.asarray(y, np.float64)
+    flat = y if y.ndim == 1 else y.mean(axis=1)
+    if not flat.size or float(np.abs(flat).max()) < 1e-6:
+        return None
+    power = np.abs(np.fft.rfft(flat)) ** 2
+    f = np.fft.rfftfreq(len(flat), 1.0 / sr)
+    parts = []
+    for lo, hi in zip(BAND_EDGES[:-1], BAND_EDGES[1:]):
+        parts.append(float(power[(f >= lo) & (f < hi)].sum()) / max(1, int(((f >= lo) & (f < hi)).sum())))      # per frequency, so wide bands do not win by size
+    top = max(parts) or 1.0
+    return [max(-60.0, 10 * float(np.log10(max(x, 1e-12) / top))) for x in parts]
+
+
+def track_report(p, sr=SR):
+    """[(track name, average dB as heard in the mix)] for every sounding track, loudest first."""
+    out = [(t.name, avg + 20 * float(np.log10(max(float(t.volume), 1e-6)))) for t, avg in track_levels(p, sr)]
+    return sorted(out, key=lambda x: -x[1])
+
+
+def crowded_band(p, sr=SR):
+    """The tone band (bass, middle or treble, as in tone_shares) in which three or more tracks have most of their energy, as (band name, [track names]),
+    or None if no band is crowded."""
+    names = ("bass", "middle", "treble")
+    crowd = {n: [] for n in names}
+    for t in audible(p):
+        shares = tone_shares(render_track(p, t, sr), sr)
+        if shares is not None:
+            crowd[names[max(range(3), key=lambda i: shares[i])]].append(t.name)
+    worst = max(names, key=lambda n: len(crowd[n]))
+    return (worst, crowd[worst]) if len(crowd[worst]) >= 3 else None
 
 
 def hear_only(p, which):

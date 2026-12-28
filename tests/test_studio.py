@@ -1032,3 +1032,28 @@ def test_mix_report_width_parts_and_hearing_one_group():
     assert studio.hear_only(p, "drums") == 1 and [t.solo for t in p.tracks] == [False, True]
     assert studio.hear_only(p, "melody") == 1 and [t.solo for t in p.tracks] == [True, False]
     assert studio.hear_only(p, "all") == 2 and not any(t.solo for t in p.tracks)
+
+
+def test_sound_shape_bands_track_report_and_crowded_bands():
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr * 2) / sr
+    low = np.sin(2 * np.pi * 90 * x)
+    bands = studio.band_levels(low)
+    assert len(bands) == 8 and max(bands) == 0.0 and bands.index(0.0) == 1 and bands[7] < -40       # a 90 Hz tone lights the Bass band only
+    assert studio.band_levels(np.sin(2 * np.pi * 10000 * x)).index(0.0) == 7
+    assert studio.band_levels(np.zeros(100)) is None
+
+    p = studio.new_project()
+    p.tracks = [studio.Track("lead", "melody", notes=[[0, 72, 4]]), studio.Track("keys", "melody", notes=[[0, 64, 4]]),
+                studio.Track("pad", "melody", notes=[[0, 67, 4]]), studio.Track("bass", "melody", notes=[[0, 36, 4]])]
+    p.tracks[3].volume = 0.1
+    rep = studio.track_report(p)
+    assert len(rep) == 4 and rep[0][1] >= rep[-1][1] and rep[-1][0] == "bass"
+    crowd = studio.crowded_band(p)
+    assert crowd is not None and crowd[0] == "middle" and len(crowd[1]) >= 3
+    report = dict(studio.mix_report(p))
+    assert "Tracks" in report and "Crowded" in report and "bass" in report["Tracks"]
+    sparse = studio.new_project()
+    sparse.tracks = [studio.Track("a", "melody", notes=[[0, 36, 4]]), studio.Track("b", "melody", notes=[[0, 84, 4]])]
+    assert studio.crowded_band(sparse) is None
