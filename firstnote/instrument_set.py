@@ -814,6 +814,19 @@ NEW = {
                   presets={"Short": dict(decay=4.5), "Long": dict(decay=1.2), "Rich": dict(spectrum=[1, .5, .25, .1])}),
     "sunrise_pad": _voice("Synth pads", "Sunrise pad", 88, spectrum=[1, .4, .2, .1], floor=1.0, decay=0.0, attack=1.0, release=1.5, unison=[-10, 0, 10], vibrato=(0.3, 8, 0.4),
                   presets={"Slow": dict(attack=1.8), "Still": dict(vibrato=None), "Wide": dict(unison=[-20, -7, 7, 20])}),
+    # ---- added in 0.63.0
+    "oboe_da_caccia": _voice("Woodwinds", "Oboe da caccia", 68, spectrum=[1, .7, .5, .3, .15], floor=1.0, decay=0.0, attack=0.05, release=0.12, vibrato=(5.0, 7, 0.4), formants=[(900, 160, 1.0), (2200, 220, 0.5)],
+                  presets={"Soft": dict(attack=0.12), "Plain": dict(vibrato=None), "Dark": dict(spectrum=[1, .5, .25, .1])}),
+    "viola_damore": _voice("Strings", "Viola d'amore", 41, spectrum="saw", floor=1.0, decay=0.0, attack=0.1, release=0.2, vibrato=(5.0, 8, 0.4), unison=[-3, 3], bright=0.4,
+                  presets={"Soft": dict(attack=0.2), "Plain": dict(vibrato=None), "Bright": dict(bright=0.8)}),
+    "soft_epiano": _voice("Keys", "Soft EP", 4, spectrum=[1, .2, .05], stretch=0.0002, decay=1.8, bright=0.2, floor=0.0, attack=0.006, release=0.4,
+                  presets={"Long": dict(decay=3.2), "Bright": dict(bright=0.55), "Wide": dict(unison=[-6, 6])}),
+    "laser_lead": _voice("Synth leads", "Laser lead", 81, spectrum="saw", decay=4.0, floor=0.3, attack=0.002, release=0.08, bright=0.9, vibrato=(7.0, 15, 0.0),
+                  presets={"Long": dict(decay=1.8), "Soft": dict(bright=0.4), "Plain": dict(vibrato=None)}),
+    "drone_bass": _voice("Bass", "Drone bass", 39, spectrum=[1, .4, .2, .1], floor=1.0, decay=0.0, attack=0.15, release=0.4, unison=[-5, 5],
+                  presets={"Slow": dict(attack=0.4), "Plain": dict(unison=None), "Wide": dict(unison=[-12, 0, 12])}),
+    "neon_pad": _voice("Synth pads", "Neon pad", 90, spectrum="saw", floor=1.0, decay=0.0, attack=0.6, release=1.1, unison=[-14, -4, 4, 14], bright=0.5,
+                  presets={"Slow": dict(attack=1.2), "Soft": dict(bright=0.2), "Narrow": dict(unison=[-5, 5])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

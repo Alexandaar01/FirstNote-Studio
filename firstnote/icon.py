@@ -140,6 +140,9 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - tl) + 255.0 * tl
     mid = np.clip(1.0 - np.abs(x - 512.0) / 380.0, 0.0, 1.0)[..., None] * np.clip(1.0 - np.abs(y - 520.0) / 420.0, 0.0, 1.0)[..., None] * 0.02 * body[..., None]      # the middle of the tile lifts a touch, like a gently domed surface
     rgb = rgb * (1 - mid) + 255.0 * mid
+    wave_y = 690.0 + 70.0 * np.sin(x / 150.0 + 0.6)
+    ribbon = np.exp(-(((y - wave_y) / 55.0) ** 2))[..., None] * np.clip(1.0 - np.abs(x - 512.0) / 520.0, 0.0, 1.0)[..., None] * 0.30 * body[..., None] * (1.0 - mark[..., None])      # a soft ribbon of sound-wave light flowing across the lower tile, behind the mark (new look)
+    rgb = rgb * (1 - ribbon) + rim_colour * ribbon
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it

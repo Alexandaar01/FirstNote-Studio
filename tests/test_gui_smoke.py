@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "ink", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "ink", "neon", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -457,7 +457,7 @@ def test_clicking_the_page_takes_the_cursor_out_of_the_notes_box(app, monkeypatc
     app.show_page("write")
     app.root.update()
     app.melody_text.set("")
-    box = next(w for w in app.main.winfo_children()[0].winfo_children()[0].winfo_children() if w.winfo_class() == "Entry")
+    box = next(w for w in app.main.winfo_children()[1].winfo_children()[0].winfo_children() if w.winfo_class() == "Entry")
     box.focus_force()
     app.root.update()
     assert app.root.focus_get() is box
@@ -2778,3 +2778,25 @@ def test_slim_rail_icons_show_their_name_when_you_rest_on_them(app):
     tip.hide()
     assert tip.win is None
     app.toggle_slim_rail()
+
+
+def test_pages_have_a_banner_tips_and_ctrl_t_switches_light_and_dark(app):
+    from firstnote import gui, tips
+    assert len(tips.TIPS) >= 20 and len(set(tips.TIPS)) == len(tips.TIPS)
+    assert tips.tip_for(5, 0) != tips.tip_for(5, 1) and tips.tip_for(5, len(tips.TIPS)) == tips.tip_for(5, 0)
+    for page in gui.App.HERO:
+        app.show_page(page)
+        app.root.update()
+        first = app.main.winfo_children()[0]
+        assert isinstance(first, tk.Canvas) and int(first.cget("height")) == 88 and first.find_all(), page        # the banner is drawn at the top
+    app.show_page("check")
+    app.root.update()
+    before = app.tip_label.cget("text")
+    app.next_tip()
+    assert app.tip_label.cget("text") != before
+    app.set_theme("ocean")
+    app.flip_light_dark()
+    assert app.prefs["theme"] == "light" and app.prefs["dark_look"] == "ocean"
+    app.flip_light_dark()
+    assert app.prefs["theme"] == "ocean" and app.prefs["light_look"] == "light"
+    app.set_theme("dark")
