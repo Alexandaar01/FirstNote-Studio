@@ -72,6 +72,9 @@ THEMES = {
     "sage": dict(bg="#e5ebe2", card="#f6f9f4", card2="#ebf0e8", text="#1c2619", muted="#667460",          # a soft grey-green, like dried sage
                  accent="#5b8a4a", accent2="#b0803a", line="#d3dccf", entry="#eff4ec", rail="#ecf1e9",
                  good="#2a9d62", warn="#b97800", bad="#d3384a", key_white="#ffffff", key_black="#1f2a1c"),
+    "plum": dict(bg="#150f1a", card="#1f1726", card2="#2a2033", text="#efe6f5", muted="#9d8cab",           # a deep dark purple with soft pink highlights
+                 accent="#e56bb4", accent2="#8f7bff", line="#352842", entry="#110b16", rail="#180f1e",
+                 good="#4cc38a", warn="#f5b74e", bad="#ff6a7a", key_white="#efe6f5", key_black="#180f1e"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -1523,7 +1526,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))

@@ -272,7 +272,7 @@ shot("names", root)
 del app.studio_row_h
 
 # the Dusk and Sand looks (0.29.0 and 0.30.0)
-for look in ("dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage"):
+for look in ("dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum"):
     app.set_theme(look)
     app.studio_selected = 0
     app.show_page("studio")
@@ -303,9 +303,11 @@ app.set_theme("dark")
 t0.notes = []
 for k, pitch in enumerate((60, 64, 67)):
     studio.toggle_note(t0, 0, pitch, 4)
-studio.toggle_note(t0, 6, 62, 2)
+for pitch in (62, 65, 69):
+    studio.toggle_note(t0, 16, pitch, 4)      # a second bar with its own chord (D minor), so the chord names show
 studio.add_track(app.project, "melody", name="Strings 2") if sum(1 for x in app.project.tracks if x.kind == "melody") < 3 else None
 app.studio_ghost = True
+app.studio_chords = True                      # the chord of each bar over the roll (0.47.0)
 app.studio_sel = {(0, 60), (0, 64), (0, 67)}
 app.studio_scale = None
 app.studio_low = 48
