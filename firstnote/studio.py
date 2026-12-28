@@ -1761,6 +1761,45 @@ def song_tone(p, sr=SR):
     return tone_shares(render_stereo(p, sr), sr)
 
 
+def suggest_master(shares, avg_db):
+    """Pick one of the factory master chains for a song from its tone shares and average loudness. Returns (preset name, why in plain words)."""
+    if shares is None or avg_db is None:
+        return None, "The song is silent."
+    bass, mid, treble = shares
+    if bass > 0.6:
+        return "Master - Bright pop", "the song is heavy on the bass, so this one adds some air on top and keeps the low end in check"
+    if treble > 0.15:
+        return "Master - Warm tape", "the song is quite bright, so this one softens the top with a touch of tape"
+    if bass < 0.1:
+        return "Master - Club bass", "the song is light on the bass, so this one adds some weight underneath"
+    if avg_db < -22:
+        return "Master - Loud and clear", "the song is on the quiet side, so this one lifts the loudness and adds a little air"
+    return "Master - Gentle glue", "the song is already well balanced, so this one only glues it together lightly"
+
+
+def compare_with_reference(mix, ref, sr=SR):
+    """Compare a song with a reference recording (your own favourite track): how much louder or quieter, and how the bass and treble differ.
+    Both are arrays of samples. Returns one plain sentence, or None if either is silent."""
+    _, mine = loudness_db(mix)
+    _, theirs = loudness_db(ref)
+    a, b = tone_shares(mix, sr), tone_shares(ref, sr)
+    if mine is None or theirs is None or a is None or b is None:
+        return None
+    diff = mine - theirs
+    if abs(diff) < 1.0:
+        loud = "about as loud as the reference"
+    else:
+        loud = f"{abs(diff):.0f} dB {'louder' if diff > 0 else 'quieter'} than the reference"
+    parts = []
+    for name, x, y in (("bass", a[0], b[0]), ("treble", a[2], b[2])):
+        if y > 0 and x > y * 1.5 and x - y > 0.03:
+            parts.append(f"more {name}")
+        elif x > 0 and y > x * 1.5 and y - x > 0.03:
+            parts.append(f"less {name}")
+    tone = (" and has " + " and ".join(parts)) if parts else " and has a similar balance of bass and treble"
+    return f"Your song is {loud}{tone}."
+
+
 def mono_loss_db(y):
     """How many dB quieter a stereo mix gets when both sides are added into one (as on a phone speaker or a club system). 0 for a mix that
     is already the same on both sides; None for silence."""

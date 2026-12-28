@@ -2338,6 +2338,39 @@ class StudioPage:
         mono_text = "" if mono is None else (f" In mono it gets {mono:.1f} dB quieter, which is fine." if mono < 3.0 else f" In mono it gets {mono:.1f} dB quieter, so parts may fade on a phone speaker: try the Spread button less or keep key tracks near the middle.")
         self.app.set_status(f"Tone: {shares[0] * 100:.0f}% bass, {shares[1] * 100:.0f}% middle, {shares[2] * 100:.1f}% treble: {studio.tone_words(shares)}.{mono_text}")
 
+    def suggest_master(self):
+        if studio.is_empty(self.p):
+            self.app.set_status("The song is empty, so there is nothing to master yet.")
+            return
+        from . import presets
+        mix = studio.render_stereo(self.p)
+        name, why = studio.suggest_master(studio.tone_shares(mix), studio.loudness_db(mix)[1])
+        found = [x for x in presets.everything() if x["kind"] == "master" and x["name"] == name]
+        if not found:
+            self.app.set_status("The song is silent." if name is None else "That master chain is not available.")
+            return
+        self.edit()
+        presets.apply(found[0], self.p, None)
+        self.app.show_page("studio")
+        self.app.set_status(f"Master effects: {name} ({why}). Open Master effects to change it, or Undo to take it off.")
+
+    def compare_reference(self):
+        if studio.is_empty(self.p):
+            self.app.set_status("The song is empty, so there is nothing to compare yet.")
+            return
+        path = filedialog.askopenfilename(title="Choose a song to compare with (your own copy, it stays on this computer)",
+                                          filetypes=[("Audio", "*.wav *.mp3 *.m4a *.flac *.aif *.aiff *.ogg"), ("All files", "*.*")])
+        if not path:
+            return
+        from . import audio
+        try:
+            ref, _sr = audio.load(path, studio.SR)
+        except Exception as e:                                # a file that cannot be read: say so in plain words
+            self.app.set_status(f"Could not read that file: {e}")
+            return
+        text = studio.compare_with_reference(studio.render_stereo(self.p), ref)
+        self.app.set_status(text or "The reference or the song is silent, so there is nothing to compare.")
+
     def spread_tracks(self):
         if len(self.p.tracks) < 2:
             self.app.set_status("Add a few tracks first, then they can be spread left and right.")
