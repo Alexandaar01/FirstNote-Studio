@@ -122,6 +122,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - spark) + 255.0 * spark
     sheen = np.clip(1.0 - np.abs((x + y) - 1000.0) / 160.0, 0.0, 1.0)[..., None] * 0.03 * body[..., None]      # a soft diagonal sheen across the tile, like a polished surface
     rgb = rgb * (1 - sheen) + 255.0 * sheen
+    base = np.clip((y - 760.0) / 220.0, 0.0, 1.0)[..., None] * 0.04 * body[..., None]      # the bottom of the tile fades a touch lighter, like a reflection on a table
+    rgb = rgb * (1 - base) + 255.0 * base
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it
