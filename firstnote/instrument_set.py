@@ -762,6 +762,19 @@ NEW = {
                   presets={"Short": dict(decay=5.5), "Long": dict(decay=1.4), "Soft": dict(spectrum=[1, .25, .08])}),
     "dusk_pad": _voice("Synth pads", "Dusk pad", 92, spectrum=[1, .2, .1], floor=1.0, decay=0.0, attack=0.85, release=1.4, unison=[-9, 0, 9],
                   presets={"Slow": dict(attack=1.5), "Wide": dict(unison=[-18, -6, 6, 18]), "Bright": dict(spectrum=[1, .45, .25, .1])}),
+    # ---- added in 0.59.0
+    "kaval": _voice("Woodwinds", "Kaval", 75, spectrum=[1, .12, .05], floor=1.0, decay=0.0, attack=0.1, release=0.18, noise=0.1, vibrato=(4.6, 9, 0.6),
+                  presets={"Soft": dict(attack=0.2), "Plain": dict(vibrato=None), "Breathy": dict(noise=0.17)}),
+    "bowed_guitar": _voice("Guitars and plucked", "Bowed guitar", 27, spectrum=[1, .5, .3, .15], floor=1.0, decay=0.0, attack=0.35, release=0.5, vibrato=(5.0, 6, 0.8),
+                  presets={"Slow": dict(attack=0.7), "Plain": dict(vibrato=None), "Bright": dict(spectrum=[1, .7, .5, .3, .15])}),
+    "jazz_vibes": _voice("Mallets", "Jazz vibes", 11, spectrum=[1, 0.0, 0.1], decay=2.6, bright=0.25, floor=0.0, attack=0.004, release=0.4, vibrato=(5.5, 6, 0.0),
+                  presets={"Soft": dict(decay=1.6), "Long": dict(decay=4.0), "Plain": dict(vibrato=None)}),
+    "stab_lead": _voice("Synth leads", "Stab lead", 84, spectrum="saw", decay=6.0, floor=0.2, attack=0.002, release=0.08, bright=0.8,
+                  presets={"Long": dict(decay=2.5), "Soft": dict(bright=0.3), "Hard": dict(bright=1.0, decay=8.0)}),
+    "hollow_bass": _voice("Bass", "Hollow bass", 33, spectrum=[1, .05, .35, .05], decay=1.8, bright=0.4, floor=0.0, attack=0.006, release=0.12,
+                  presets={"Long": dict(decay=0.9), "Short": dict(decay=3.4), "Round": dict(spectrum=[1, .02, .1])}),
+    "mist_pad": _voice("Synth pads", "Mist pad", 95, spectrum=[1, .15, .08], floor=1.0, decay=0.0, attack=1.1, release=1.8, unison=[-12, 0, 12], breath=0.04,
+                  presets={"Slow": dict(attack=1.8), "Wide": dict(unison=[-22, -8, 8, 22]), "Soft": dict(breath=0.01)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

@@ -72,7 +72,8 @@ class PresetWindow:
         a.label(row3, "Share or bring in:", "small").pack(side="left", padx=(0, 6))
         FlatButton(row3, "Save mine to a file...", self.export_file, a, kind="secondary").pack(side="left", padx=2)
         FlatButton(row3, "Open a presets file...", self.import_file, a, kind="secondary").pack(side="left", padx=2)
-        FlatButton(row3, "Match a list of sound names...", self.match_file, a, kind="secondary").pack(side="left", padx=2)
+        FlatButton(row3, "Match sound names...", self.match_file, a, kind="secondary").pack(side="left", padx=2)
+        FlatButton(row3, "Match effect names...", lambda: self.match_file(("effect", "chain", "master")), a, kind="secondary").pack(side="left", padx=2)
         self.query.trace_add("write", lambda *_: self.fill())
         self.list.bind("<<ListboxSelect>>", lambda e: self.describe())
         self.list.bind("<Double-Button-1>", lambda e: self.use())
@@ -242,9 +243,9 @@ class PresetWindow:
         self.fill()
         self.detail.config(text=f"Added {added} preset{'s' if added != 1 else ''} to your own" + (f" ({skipped} could not be used)." if skipped else "."))
 
-    def match_file(self):
+    def match_file(self, kinds=("sound", "setup")):
         from tkinter import filedialog
-        path = filedialog.askopenfilename(parent=self.win, title="Choose a text file with one sound name on each line", filetypes=[("Text", "*.txt"), ("All files", "*.*")])
+        path = filedialog.askopenfilename(parent=self.win, title="Choose a text file with one " + ("sound" if "sound" in kinds else "effect") + " name on each line", filetypes=[("Text", "*.txt"), ("All files", "*.*")])
         if not path:
             return
         try:
@@ -252,7 +253,7 @@ class PresetWindow:
         except ValueError as e:
             self.detail.config(text=f"{e}.")
             return
-        self.show_matches(presets.match_names(names, presets.everything(self.store)))
+        self.show_matches(presets.match_names(names, presets.everything(self.store), kinds))
 
     def show_matches(self, results):
         """A window listing each name and the nearest FirstNote sound, with how sure the match is."""

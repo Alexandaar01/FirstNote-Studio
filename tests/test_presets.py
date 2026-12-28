@@ -176,3 +176,12 @@ def test_sound_names_are_matched_to_the_nearest_firstnote_sound(tmp_path):
     assert presets.read_name_list(str(names)) == ["Grand Piano", "Warm Pad"]
     with pytest.raises(ValueError):
         presets.read_name_list(str(tmp_path / "missing.txt"))
+
+
+def test_effect_names_are_matched_to_the_nearest_effect():
+    found = dict((n, (p, q)) for n, p, q in presets.match_names(["Compressor", "Vintage Reverb Hall", "Parametric EQ", "Tape Delay", "qqqq zzzz"], kinds=("effect", "chain", "master")))
+    assert found["Compressor"][0]["kind"] in ("effect", "chain", "master") and "ompressor" in found["Compressor"][0]["name"]
+    assert "everb" in found["Vintage Reverb Hall"][0]["name"] and found["Vintage Reverb Hall"][1] != "none"
+    assert "qualizer" in found["Parametric EQ"][0]["name"]
+    assert found["Tape Delay"][0] is not None and found["qqqq zzzz"] == (None, "none")
+    assert all(p is None or p["kind"] in ("effect", "chain", "master") for p, _q in found.values())

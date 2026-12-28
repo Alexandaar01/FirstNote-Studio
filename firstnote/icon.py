@@ -132,6 +132,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - lit) + 255.0 * lit
     top = np.clip(1.0 - np.abs(y - 70.0) / 26.0, 0.0, 1.0)[..., None] * 0.03 * body[..., None]      # a thin soft line of light just under the top edge, like a bevel
     rgb = rgb * (1 - top) + 255.0 * top
+    side = np.clip(1.0 - (1024.0 - x) / 200.0, 0.0, 1.0)[..., None] * 0.025 * body[..., None]      # the right side catches a hair of reflected light, balancing the left
+    rgb = rgb * (1 - side) + 255.0 * side
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it

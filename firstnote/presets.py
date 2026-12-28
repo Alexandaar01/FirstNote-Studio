@@ -183,7 +183,10 @@ def import_mine(store, path):
 
 SOUND_WORDS = {"ep": "electric piano", "rhodes": "electric piano", "wurli": "electric piano", "grand": "piano", "organ": "organ", "pad": "pad", "lead": "lead",
                "strings": "strings", "str": "strings", "brass": "brass", "bass": "bass", "pluck": "pluck", "vox": "voice", "vocal": "voice", "choir": "choir",
-               "sax": "sax", "gtr": "guitar", "guitar": "guitar", "kit": "kit", "arp": "arp", "bell": "bell", "bells": "bell", "flute": "flute", "synth": "synth"}
+               "sax": "sax", "gtr": "guitar", "guitar": "guitar", "kit": "kit", "arp": "arp", "bell": "bell", "bells": "bell", "flute": "flute", "synth": "synth",
+               "comp": "compressor", "compression": "compressor", "verb": "reverb", "room": "reverb", "hall": "reverb", "plate": "reverb", "delay": "echo",
+               "eq": "equalizer", "parametric": "equalizer", "deess": "deesser", "chor": "chorus", "dist": "distortion", "overdrive": "distortion",
+               "saturator": "distortion", "limiter": "limiter", "maximizer": "limiter", "gate": "gate", "denoiser": "denoise"}
 
 
 def read_name_list(path):
@@ -198,10 +201,11 @@ def read_name_list(path):
     return [ln[:80] for ln in lines if ln][:500]
 
 
-def match_names(names, items=None):
-    """For each sound name (for instance from a list of the sounds in another program), the nearest FirstNote sound or track setup.
+def match_names(names, items=None, kinds=("sound", "setup")):
+    """For each name (for instance from a list of the sounds or effects in another program), the nearest FirstNote sound or track setup
+    (or, with kinds=("effect", "chain", "master"), the nearest single effect or effect chain).
     Returns [(name, preset or None, "exact" | "close" | "rough" | "none")]. It compares words only, so treat it as a starting point."""
-    items = [p for p in (items if items is not None else everything()) if p["kind"] in ("sound", "setup")]
+    items = [p for p in (items if items is not None else everything()) if p["kind"] in kinds]
     prepared = [(p, set(_words(p["name"])), set(p["tags"]), " ".join(_words(p["name"]))) for p in items]
     out = []
     for name in names:

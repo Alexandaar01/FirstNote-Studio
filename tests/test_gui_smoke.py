@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2589,3 +2589,32 @@ def test_check_recording_soften_crackle_and_flip_sides(app):
     page.flip_sides()
     app._drain_ui_queue()
     assert "nothing to flip" in app.status_text.get() or "Flipped" in app.status_text.get()
+
+
+def test_make_room_and_saving_the_mix_report(app, tmp_path, monkeypatch):
+    from tkinter import filedialog
+    from firstnote import studio
+    app.show_page("studio")
+    page = app.studio
+    page.make_room()
+    app._drain_ui_queue()
+    assert "empty" in app.status_text.get()
+    for name, pitch in (("Low A", 33), ("Low B", 36), ("Low C", 38)):
+        t = studio.add_track(page.p, "melody", name)
+        t.sound, t.notes = "sine_sub", [[0, pitch, 8], [8, pitch + 2, 8]]
+    app.show_page("studio")
+    app.root.update()
+    page.show_mix_report()
+    app.root.update()
+    path = str(tmp_path / "report.txt")
+    monkeypatch.setattr(filedialog, "asksaveasfilename", lambda **k: path)
+    page.save_mix_report()
+    app._drain_ui_queue()
+    assert "Loudness:" in open(path, encoding="utf-8").read() and "Saved the mix report" in app.status_text.get()
+    page.make_room()
+    app._drain_ui_queue()
+    assert "crowded" in app.status_text.get() and "Equalizer" in app.status_text.get()
+    page.make_room()
+    app._drain_ui_queue()
+    assert "already have an Equalizer" in app.status_text.get()
+    page.report_win.destroy()
