@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.57.0: share your presets, match sound names, Mix A/B, Opal look
+
+Your own presets can be saved to a file and opened again, a list of sound names can be matched to the nearest FirstNote sounds, two versions of a mix can be remembered and swapped, there is a new Opal look, a faint glow in the icon's bottom right corner, 6 keys, bass, wind, lead, pad and world instruments and 60 presets (340 instruments, 2,781 presets). The accuracy check now has 109 kinds of change (5,155 of 5,232 found, none of 90 random melodies flagged).
+
 ## 0.56.0: add space, effects for the whole mix, Aurora look
 
 Any track can get a reverb room in one click, effects can be copied to every track or cleared from all of them, the other tracks can be matched to one track's loudness, there is a new Aurora look, a warm core behind the icon's mark, 6 keys, bass, wind, lead and pad instruments and 60 presets (334 and 2,721 in all); the accuracy test now has 106 kinds of change (5,014 of 5,088 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.

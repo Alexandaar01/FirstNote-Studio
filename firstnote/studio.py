@@ -1505,6 +1505,30 @@ def reset_mix(p):
     return changed
 
 
+def remember_mix(p):
+    """A copy of where every fader, pan, mute and solo is right now (for comparing two versions of a mix). Keep it in memory only."""
+    return [dict(name=t.name, volume=t.volume, pan=t.pan, mute=t.mute, solo=t.solo) for t in p.tracks]
+
+
+def mix_differences(p, snap):
+    """How many tracks sound different from a remembered mix (matching tracks by position and name)."""
+    n = 0
+    for t, s in zip(p.tracks, snap):
+        if t.name == s["name"] and (abs(t.volume - s["volume"]) > 0.005 or abs(t.pan - s["pan"]) > 0.005 or t.mute != s["mute"] or t.solo != s["solo"]):
+            n += 1
+    return n
+
+
+def go_to_mix(p, snap):
+    """Put faders, pans, mutes and solos back as remembered. Tracks that were added, moved or renamed since are left alone.
+    Returns how many tracks changed."""
+    changed = mix_differences(p, snap)
+    for t, s in zip(p.tracks, snap):
+        if t.name == s["name"]:
+            t.volume, t.pan, t.mute, t.solo = s["volume"], s["pan"], s["mute"], s["solo"]
+    return changed
+
+
 def audio_widen(p, k, delay=0.018, sr=SR):
     """Make a mono recording sound wide: the track is panned a little left and a copy of it, a few thousandths of a second later, a little
     right (the Haas trick). Returns the new copy, or None if it cannot be done."""

@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2506,3 +2506,51 @@ def test_wav_loudness_setting_and_the_mixer_loudness_buttons(app, tmp_path):
     page.set_mode()
     app.root.update()
     assert page.mixer is not None
+
+
+def test_mix_ab_and_the_preset_file_buttons(app, tmp_path, monkeypatch):
+    from tkinter import filedialog
+    from firstnote import presets
+    app.show_page("studio")
+    page = app.studio
+    app.root.update()
+    page.go_to_ab("A")
+    app._drain_ui_queue()
+    assert "not been remembered" in app.status_text.get()
+    app._build_menu(app.root, page.ab_items())
+    page.remember_ab("A")
+    page.p.tracks[0].volume = 0.2
+    page.remember_ab("B")
+    assert [i[0] for i in page.ab_items()][-2:] == ["Go to mix A", "Go to mix B"]
+    page.go_to_ab("A")
+    app._drain_ui_queue()
+    assert page.p.tracks[0].volume == 0.8 and "Back to mix A" in app.status_text.get()
+    page.go_to_ab("A")
+    app._drain_ui_queue()
+    assert "already mixed" in app.status_text.get()
+    # the Presets window: save mine to a file and open it again, and match a list of names
+    from firstnote import presets_page
+    win = presets_page.PresetWindow(page)
+    app.root.update()
+    win.export_file()
+    assert "no presets of your own" in win.detail.cget("text")
+    presets.add_mine(win.store, "setup", "My test setup", page.p.tracks[0], page.p)
+    path = str(tmp_path / "mine.json")
+    monkeypatch.setattr(filedialog, "asksaveasfilename", lambda **k: path)
+    win.export_file()
+    assert "Saved 1 preset" in win.detail.cget("text")
+    presets.remove_mine(win.store, "mine:setup:My test setup")
+    monkeypatch.setattr(filedialog, "askopenfilename", lambda **k: path)
+    win.import_file()
+    assert "Added 1 preset" in win.detail.cget("text") and win.store["mine"]
+    (tmp_path / "bad.json").write_text("nope")
+    monkeypatch.setattr(filedialog, "askopenfilename", lambda **k: str(tmp_path / "bad.json"))
+    win.import_file()
+    assert "could not be read" in win.detail.cget("text")
+    (tmp_path / "names.txt").write_text("Warm Pad\nSomething unknown xyzzy\n")
+    monkeypatch.setattr(filedialog, "askopenfilename", lambda **k: str(tmp_path / "names.txt"))
+    win.match_file()
+    app.root.update()
+    assert win.match_win.winfo_exists()
+    win.match_win.destroy()
+    win.close()

@@ -142,6 +142,91 @@ def remove_mine(store, preset_id):
         store["favorites"].remove(preset_id)
 
 
+# ---------------------------------------------------------------- sharing your presets, and matching sound names
+FILE_FORMAT = "firstnote-presets"
+MAX_FILE = 1_000_000          # a presets file bigger than this is not read
+
+
+def export_mine(store, path, ids=None):
+    """Save your own presets (all of them, or just the ones whose ids are given) to a file you can keep or give to a friend. Returns how many were saved."""
+    chosen = [p for p in store["mine"] if ids is None or p["id"] in ids]
+    doc = {"format": FILE_FORMAT, "version": 1,
+           "presets": [{"kind": p["kind"], "name": p["name"], "tags": [t for t in p["tags"] if t != "mine"], "data": p["data"]} for p in chosen]}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+    return len(chosen)
+
+
+def import_mine(store, path):
+    """Read a presets file made by export_mine into your own presets (a preset with the same name and kind is replaced). Returns (added, skipped);
+    raises ValueError with a plain sentence when the file is not a FirstNote presets file."""
+    try:
+        if os.path.getsize(path) > MAX_FILE:
+            raise ValueError("That file is too big to be a presets file")
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        raise ValueError("That file could not be read as a FirstNote presets file") from None
+    if not isinstance(doc, dict) or doc.get("format") != FILE_FORMAT or not isinstance(doc.get("presets"), list):
+        raise ValueError("That is not a FirstNote presets file")
+    added = skipped = 0
+    for raw in doc["presets"][:MAX_USER]:
+        item = _clean_user(raw)
+        if item is None:
+            skipped += 1
+            continue
+        store["mine"] = [p for p in store["mine"] if p["id"] != item["id"]] + [item]
+        added += 1
+    del store["mine"][:-MAX_USER]
+    return added, skipped
+
+
+SOUND_WORDS = {"ep": "electric piano", "rhodes": "electric piano", "wurli": "electric piano", "grand": "piano", "organ": "organ", "pad": "pad", "lead": "lead",
+               "strings": "strings", "str": "strings", "brass": "brass", "bass": "bass", "pluck": "pluck", "vox": "voice", "vocal": "voice", "choir": "choir",
+               "sax": "sax", "gtr": "guitar", "guitar": "guitar", "kit": "kit", "arp": "arp", "bell": "bell", "bells": "bell", "flute": "flute", "synth": "synth"}
+
+
+def read_name_list(path):
+    """The lines of a plain text file (one sound name per line, at most 500 lines), for match_names."""
+    try:
+        if os.path.getsize(path) > MAX_FILE:
+            raise ValueError("That file is too big to be a list of names")
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = [ln.strip() for ln in f.read().splitlines()]
+    except OSError:
+        raise ValueError("That file could not be read") from None
+    return [ln[:80] for ln in lines if ln][:500]
+
+
+def match_names(names, items=None):
+    """For each sound name (for instance from a list of the sounds in another program), the nearest FirstNote sound or track setup.
+    Returns [(name, preset or None, "exact" | "close" | "rough" | "none")]. It compares words only, so treat it as a starting point."""
+    items = [p for p in (items if items is not None else everything()) if p["kind"] in ("sound", "setup")]
+    prepared = [(p, set(_words(p["name"])), set(p["tags"]), " ".join(_words(p["name"]))) for p in items]
+    out = []
+    for name in names:
+        words = _words(name)
+        full = " ".join(words)
+        want = set(words)
+        for w in words:
+            if w in SOUND_WORDS:
+                want |= set(_words(SOUND_WORDS[w]))
+        if not want:
+            out.append((name, None, "none"))
+            continue
+        best, best_score = None, 0.0
+        for p, in_name, in_tags, plain in prepared:
+            if plain == full:
+                best, best_score = p, 2.0
+                break
+            score = (len(want & in_name) + 0.6 * len(want & in_tags - in_name)) / len(want) - 0.01 * max(0, len(plain.split()) - len(want)) + (0.02 if p["kind"] == "sound" else 0)
+            if score > best_score:
+                best, best_score = p, score
+        quality = "exact" if best_score >= 2.0 else "close" if best_score >= 0.6 else "rough" if best_score >= 0.3 else "none"
+        out.append((name, best if quality != "none" else None, quality))
+    return out
+
+
 # ---------------------------------------------------------------- finding and using presets
 
 def search(items, text="", kind=None, favorites=None, only_favorites=False):
