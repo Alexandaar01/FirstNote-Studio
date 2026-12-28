@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.64.0: a match meter, a friendly empty page, a Paper look
+
+Every check result has a half-circle match meter, the results area shows three plain steps before you check anything, page titles under the banners no longer repeat the banner, there is a new Paper look, a second thin ribbon of light behind the icon's mark, 6 woodwind, string, keys, lead, bass and pad instruments and 60 presets (382 instruments, 3,201 presets). The accuracy check now has 130 kinds of change (6,142 of 6,240 found, none of 90 random melodies flagged).
+
 ## 0.63.0: a bold new design
 
 The whole app has a new design: a colour wash across the top bar, coloured card edges with soft shadows, raised buttons, a banner at the top of every main page, a side rail grouped by what you do, a tip on the Check page, Ctrl+T to switch between dark and light, a new Neon look and a ribbon of sound-wave light behind the icon's mark. 6 new instruments and 60 presets (376 instruments, 3,141 presets). The accuracy check now has 127 kinds of change (6,001 of 6,096 found, none of 90 random melodies flagged).

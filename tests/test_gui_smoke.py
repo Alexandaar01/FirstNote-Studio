@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "ink", "neon", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "ink", "neon", "paper", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2800,3 +2800,27 @@ def test_pages_have_a_banner_tips_and_ctrl_t_switches_light_and_dark(app):
     app.flip_light_dark()
     assert app.prefs["theme"] == "ocean" and app.prefs["light_look"] == "light"
     app.set_theme("dark")
+
+
+def test_the_check_page_shows_a_gauge_and_a_friendly_empty_state(app):
+    from firstnote import gui
+    app.show_page("check")
+    app.root.update()
+    assert "Your result will appear here" in [w.cget("text") for w in _all_widgets(app.results) if w.winfo_class() == "Label"]
+    cv = tk.Canvas(app.root, width=130, height=76, bg=app.c["card"])
+    gui.draw_gauge(cv, 65, 62, 52, 0.85, app.c)
+    items = cv.find_all()
+    assert len(items) >= 22                                            # twenty bands, a needle and a hub
+    low = tk.Canvas(app.root, width=130, height=76, bg=app.c["card"])
+    gui.draw_gauge(low, 65, 62, 52, -3.0, app.c)                       # a value outside 0 to 1 is held inside the meter
+    gui.draw_gauge(low, 65, 62, 52, 7.0, app.c)
+    cv.destroy()
+    low.destroy()
+
+
+def _all_widgets(w):
+    out = []
+    for child in w.winfo_children():
+        out.append(child)
+        out.extend(_all_widgets(child))
+    return out

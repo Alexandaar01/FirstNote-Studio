@@ -141,6 +141,9 @@ THEMES = {
     "neon": dict(bg="#0c0714", card="#150d22", card2="#1f1430", text="#f1e9ff", muted="#9a88b8",           # a night club: deep violet-black with hot pink and cyan
                  accent="#ff4fd8", accent2="#35e0ff", line="#2d1d47", entry="#08040f", rail="#10091b",
                  good="#47e8a8", warn="#ffd25a", bad="#ff6b86", key_white="#f1e9ff", key_black="#10091b"),
+    "paper": dict(bg="#f4f1ea", card="#fffdf8", card2="#efe9dc", text="#1d1a16", muted="#74695a",           # printed paper: warm white, black ink and one red stamp
+                  accent="#d23c32", accent2="#2c5f9e", line="#ddd4c2", entry="#faf7f0", rail="#efeadd",
+                  good="#3b8f55", warn="#b87a08", bad="#c62d3b", key_white="#ffffff", key_black="#2a241c"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -167,6 +170,21 @@ def on_colour(background):
 
 def severity_color(c, score):
     return c["bad"] if score >= 0.8 else c["warn"] if score >= 0.6 else c["accent2"] if score >= 0.4 else c["good"]
+
+
+def draw_gauge(cv, cx, cy, r, value, c, width=11):
+    """A half-circle meter for how close a match is (0 on the left, 1 on the right): twenty bands from green through amber to red, lit up to `value`,
+    with a needle and the percentage in the middle."""
+    n = 20
+    for i in range(n):
+        lo = i / n
+        col = severity_color(c, lo + 0.5 / n)
+        lit = lo + 0.5 / n <= value
+        cv.create_arc(cx - r, cy - r, cx + r, cy + r, start=180 - (i + 1) * 180 / n + 0.8, extent=180 / n - 1.6, style="arc", width=width,
+                      outline=col if lit else mix(c["card"], col, 0.18))
+    ang = math.pi * (1 - max(0.0, min(1.0, value)))
+    cv.create_line(cx, cy, cx + math.cos(ang) * (r - width - 4), cy - math.sin(ang) * (r - width - 4), fill=c["text"], width=3, capstyle="round")
+    cv.create_oval(cx - 5, cy - 5, cx + 5, cy + 5, fill=c["text"], outline="")
 
 
 def asset(name):
@@ -965,7 +983,7 @@ class App:
         FlatButton(trow, "Next tip", self.next_tip, self, kind="ghost").pack(side="right")
 
         self.results = self.card(self.main, expand=True)
-        self.label(self.results, "Results will appear here.", "small").pack(anchor="w")
+        self.empty_state(self.results)
 
         search = self.card(self.main)
         row = tk.Frame(search, bg=self.c["card"])
@@ -991,6 +1009,11 @@ class App:
         tk.Label(head, text="NOT ENOUGH TO CHECK" if too_short else verdict(worst).split(" - ")[0],
                  font=self.f_button, fg="#ffffff", bg=c["muted"] if too_short else severity_color(c, worst),
                  padx=12, pady=4).pack(side="left")
+        if not too_short:
+            gauge = tk.Canvas(head, width=130, height=88, bg=c["card"], highlightthickness=0, bd=0)
+            gauge.pack(side="right", padx=(8, 0))
+            draw_gauge(gauge, 65, 62, 52, worst, c)
+            gauge.create_text(65, 78, text=f"{worst * 100:.0f}% alike", fill=c["muted"], font=self.f_caption)
         tempo = f" · about {r['tempo']:.0f} BPM" if r.get("tempo") else ""
         self.label(head, f"  {os.path.basename(r['file'])} · {len(r['notes'])} notes{tempo} · "
                          f"searched {r['library_size']} songs", "small").pack(side="left")
@@ -1575,7 +1598,7 @@ class App:
         top = self.card(self.main)
         row = tk.Frame(top, bg=c["card"])
         row.pack(fill="x")
-        self.label(row, "Song library", "h2").pack(side="left")
+        self.label(row, "Songs you can compare with", "h2").pack(side="left")
         self.label(row, f"   {n:,} songs · {mb:.1f} MB on disk", "small").pack(side="left")
         find = tk.Frame(top, bg=c["card"])
         find.pack(fill="x", pady=(10, 0))
@@ -1744,7 +1767,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("Ink", "ink"), ("Neon", "neon"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("Ink", "ink"), ("Neon", "neon"), ("Paper", "paper"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))
@@ -2190,6 +2213,21 @@ class App:
             pass
         self.build()
 
+    def empty_state(self, parent):
+        """What the results area shows before a check: three plain steps, with a picture of a gauge, instead of a lonely line of text."""
+        c = self.c
+        box = tk.Frame(parent, bg=c["card"])
+        box.pack(fill="x", pady=(4, 6))
+        g = tk.Canvas(box, width=130, height=76, bg=c["card"], highlightthickness=0, bd=0)
+        g.pack(side="left", padx=(0, 18))
+        draw_gauge(g, 65, 62, 52, 0.0, c)
+        steps = tk.Frame(box, bg=c["card"])
+        steps.pack(side="left", fill="x", expand=True)
+        self.label(steps, "Your result will appear here", "body").pack(anchor="w")
+        for n, text in enumerate(("Choose a file, a folder or a recording above.", "Wait a few seconds while it listens.",
+                                  "Read the colour badge and the plain-words note under it."), 1):
+            self.label(steps, f"{n}.  {text}", "small").pack(anchor="w", pady=1)
+
     def next_tip(self):
         from . import tips
         self.tip_step += 1
@@ -2198,7 +2236,7 @@ class App:
     def flip_light_dark(self):
         """Ctrl+T: switch between a dark look and a light look (it remembers the one you came from)."""
         now = self.prefs.get("theme", "dark")
-        light = {"light", "sand", "rose", "mint", "sky", "peach", "lavender", "copper", "linen", "tide", "dawn", "honey", "opal", "glacier", "coral", "sage", "slate"}
+        light = {"light", "sand", "rose", "mint", "sky", "peach", "lavender", "copper", "linen", "tide", "dawn", "honey", "opal", "glacier", "coral", "sage", "slate", "paper"}
         if now in light:
             self.prefs["light_look"] = now
             self.set_theme(self.prefs.get("dark_look") or "dark")
@@ -2426,7 +2464,7 @@ class App:
         from . import history
         c = self.c
         top = self.card(self.main)
-        self.label(top, "History", "h2").pack(anchor="w")
+        self.label(top, "Your recent checks", "h2").pack(anchor="w")
         self.label(top, "Your recent checks, newest first. This list is kept only on this computer (file names and "
                         "results, never the music).", "small", wraplength=640).pack(anchor="w", pady=(4, 10))
         row = tk.Frame(top, bg=c["card"])
@@ -2485,7 +2523,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 376 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 382 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",
