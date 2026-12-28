@@ -839,3 +839,33 @@ def test_even_out_cut_rumble_and_levels():
     assert abs(peak - (-6.02)) < 0.1 and abs(avg - (-9.03)) < 0.2
     assert studio.audio_levels(silent) == (None, None)
 
+
+
+def test_thinning_chords_and_building_chords_from_single_notes():
+    t = studio.Track("m")
+    t.notes = [[0, 60, 4], [0, 64, 4], [0, 67, 4], [8, 62, 2]]
+    assert studio.keep_top_notes(t, "top") == 2 and sorted(t.notes) == [[0, 67, 4], [8, 62, 2]]
+    t.notes = [[0, 60, 4], [0, 64, 4], [8, 62, 2]]
+    assert studio.keep_top_notes(t, "bottom") == 1 and sorted(t.notes) == [[0, 60, 4], [8, 62, 2]]
+    assert studio.keep_top_notes(studio.Track("x"), "top") == 0
+    t.notes = [[0, 60, 4], [8, 62, 2]]
+    assert studio.triad_notes(t) == 4 and sorted(n[1] for n in t.notes if n[0] == 0) == [60, 64, 67]    # C major
+    t.notes = [[0, 60, 4], [0, 64, 4]]
+    assert studio.triad_notes(t) == 3 and sorted(n[1] for n in t.notes) == [60, 64, 67, 68, 71]       # the E that was already there is not doubled
+    t.notes = [[0, 60, 4]]
+    assert studio.triad_notes(t, minor=True) == 2 and sorted(n[1] for n in t.notes) == [60, 63, 67]    # C minor
+    t.notes = [[0, 107, 1]]
+    assert studio.triad_notes(t, top=108) == 0                                                         # a chord never goes off the top
+
+
+def test_a_recording_can_be_snapped_to_whole_bars():
+    import numpy as np
+    p = studio.new_project()
+    bar = int(16 * p.step_seconds * studio.SR)
+    short = studio.Track("R", "audio", audio=np.full(int(bar * 1.8), 0.3, np.float32))
+    assert studio.audio_snap_to_bars(p, short) == 2 and len(short.audio) == 2 * bar and short.audio[bar] == np.float32(0.3) and short.audio[-1] == 0.0
+    long = studio.Track("R", "audio", audio=np.full(int(bar * 2.2), 0.3, np.float32))
+    assert studio.audio_snap_to_bars(p, long) == 2 and len(long.audio) == 2 * bar and abs(long.audio[-1]) < 1e-3 and long.audio[bar] > 0.29
+    tiny = studio.Track("R", "audio", audio=np.full(100, 0.3, np.float32))
+    assert studio.audio_snap_to_bars(p, tiny) == 1 and len(tiny.audio) == bar
+    assert studio.audio_snap_to_bars(p, studio.Track("E", "audio", audio=np.zeros(0, np.float32))) == 0
