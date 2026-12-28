@@ -124,6 +124,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - sheen) + 255.0 * sheen
     base = np.clip((y - 760.0) / 220.0, 0.0, 1.0)[..., None] * 0.04 * body[..., None]      # the bottom of the tile fades a touch lighter, like a reflection on a table
     rgb = rgb * (1 - base) + 255.0 * base
+    left = np.clip(1.0 - x / 220.0, 0.0, 1.0)[..., None] * 0.035 * body[..., None]      # the left side glows a hair brighter, as if lit from the side
+    rgb = rgb * (1 - left) + 255.0 * left
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it
