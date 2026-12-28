@@ -1365,7 +1365,8 @@ class StudioPage:
                  ("Move down", lambda: self.move(k, +1)) if k < len(self.p.tracks) - 1 else False,
                  None]
         if t.kind == "melody":
-            items += [("Choose sound...", lambda: self.open_sounds(t)), ("Effects rack...", lambda: self.open_rack(t))]
+            items += [("Choose sound...", lambda: self.open_sounds(t)), ("Effects rack...", lambda: self.open_rack(t)),
+                      ("Duck under the kick drum (pumping)", lambda: self.duck(t))]
         elif t.kind == "audio" and t.audio is not None:
             items += [("Denoise (clean up background noise)", lambda: self.add_denoise(t)),
                       ("Normalize (make it as loud as it can be)", lambda: self.audio_edit(t, "normalize")),
@@ -1378,6 +1379,8 @@ class StudioPage:
                       ("Shorten long pauses", lambda: self.audio_edit(t, "gaps")),
                       ("Silence the quiet bits (noise gate)", lambda: self.audio_edit(t, "gate")),
                       ("Trim or pad to whole bars", lambda: self.audio_edit(t, "bars")),
+                      ("Duck under the kick drum (pumping)", lambda: self.duck(t)),
+                      ("Make it sound wide (a copy panned the other way)", lambda: self.widen(k)),
                       ("Reverse", lambda: self.audio_edit(t, "reverse")),
                       ("Fit to the song (same pitch, stretched to the song's length)", lambda: self.audio_edit(t, "fit")),
                       ("Speed and pitch", [("Slower, same pitch (25% longer)", lambda: self.audio_edit(t, "stretch_long")),
@@ -2337,6 +2340,36 @@ class StudioPage:
         mono = studio.mono_loss_db(studio.render_stereo(self.p))
         mono_text = "" if mono is None else (f" In mono it gets {mono:.1f} dB quieter, which is fine." if mono < 3.0 else f" In mono it gets {mono:.1f} dB quieter, so parts may fade on a phone speaker: try the Spread button less or keep key tracks near the middle.")
         self.app.set_status(f"Tone: {shares[0] * 100:.0f}% bass, {shares[1] * 100:.0f}% middle, {shares[2] * 100:.1f}% treble: {studio.tone_words(shares)}.{mono_text}")
+
+    def duck(self, t):
+        self.edit()
+        n = studio.duck_under_kick(self.p, t)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("There is no kick drum to duck under. Add a drums track with a kick pattern first.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"{t.name} now dips on {n} kick hit{'s' if n != 1 else ''} and swells back up. See it in the Volume lane; Undo takes it off.")
+
+    def widen(self, k):
+        self.edit()
+        new = studio.audio_widen(self.p, k)
+        if new is None:
+            self.app.studio_undo.pop()
+            self.app.set_status("Could not widen this track (no recording, or too many tracks).")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Added {new.name}: the original sits a little left and the copy, a hair later, a little right.")
+
+    def reset_mix(self):
+        self.edit()
+        n = studio.reset_mix(self.p)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("Every fader and pan is already at its usual place.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Reset {n} track{'s' if n != 1 else ''}: faders back to the usual level and pans to the middle. Undo brings the mix back.")
 
     def suggest_master(self):
         if studio.is_empty(self.p):

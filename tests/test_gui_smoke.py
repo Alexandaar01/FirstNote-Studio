@@ -2451,6 +2451,12 @@ def test_wav_loudness_setting_and_the_mixer_loudness_buttons(app, tmp_path):
     page.spread_tracks()
     app._drain_ui_queue()
     assert "pread" in app.status_text.get() or "already" in app.status_text.get()
+    page.reset_mix()
+    app._drain_ui_queue()
+    assert "Reset" in app.status_text.get() or "usual place" in app.status_text.get()
+    page.duck(page.p.tracks[0])
+    app._drain_ui_queue()
+    assert "dips" in app.status_text.get() or "no kick" in app.status_text.get()
     page.suggest_master()
     app._drain_ui_queue()
     assert "Master effects:" in app.status_text.get() and page.p.master

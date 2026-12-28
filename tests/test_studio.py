@@ -972,3 +972,38 @@ def test_suggesting_a_master_and_comparing_with_a_reference():
 def test_punch_words_describe_how_much_the_song_breathes():
     assert "squashed" in studio.punch_words(-1, -5) and "controlled" in studio.punch_words(-1, -9) and "room to breathe" in studio.punch_words(-1, -16)
     assert studio.punch_words(None, None) == ""
+
+
+def test_ducking_under_the_kick_resetting_the_mix_and_widening_a_recording():
+    import numpy as np
+    p = studio.new_project()
+    drums_t = [t for t in p.tracks if t.kind == "drums"][0]
+    drums_t.pattern = {"kick": [1, 0, 0, 0] * 8, "snare": [0] * 32}
+    pad = studio.Track("pad", "melody", notes=[[0, 60, 32]])
+    p.tracks.append(pad)
+    n = studio.duck_under_kick(p, pad)
+    assert n == 8 and pad.auto and len(pad.auto) <= studio.MAX_AUTO
+    gains = studio.auto_gain(pad, int(p.seconds * studio.SR), p.step_seconds)
+    at = lambda step: float(gains[int(step * p.step_seconds * studio.SR)])
+    assert abs(at(0) - 0.4) < 0.02 and abs(at(4) - 0.4) < 0.02 and at(3.5) > 0.9                # dips on the kick, is back up before the next
+    nokick = studio.new_project()
+    nokick.tracks = [studio.Track("m", "melody")]
+    assert studio.duck_under_kick(nokick, nokick.tracks[0]) == 0 and not nokick.tracks[0].auto
+    long = studio.new_project()
+    long.bars = 32
+    long.tracks = [studio.Track("d", "drums", pattern={"kick": [1, 0, 0, 0] * (long.steps // 4)}), studio.Track("m", "melody")]
+    n = studio.duck_under_kick(long, long.tracks[1])
+    assert 0 < n < long.steps // 4 and len(long.tracks[1].auto) <= studio.MAX_AUTO                 # a long song is ducked only as far as the lane reaches
+
+    q = studio.new_project()
+    q.tracks = [studio.Track("a", "melody"), studio.Track("b", "melody")]
+    q.tracks[0].volume, q.tracks[0].pan, q.tracks[1].volume = 0.3, -0.5, 0.8
+    assert studio.reset_mix(q) == 1 and q.tracks[0].volume == 0.8 and q.tracks[0].pan == 0.0 and studio.reset_mix(q) == 0
+
+    w = studio.new_project()
+    sr = studio.SR
+    w.tracks = [studio.Track("voice", "audio", audio=np.full(sr, 0.3, np.float32))]
+    new = studio.audio_widen(w, 0)
+    assert new is not None and len(w.tracks) == 2 and w.tracks[0].pan == -0.7 and new.pan == 0.7
+    assert len(new.audio) > len(w.tracks[0].audio) and new.audio[0] == 0.0 and abs(w.tracks[0].volume - 0.6) < 1e-9
+    assert studio.audio_widen(q, 0) is None                                              # a melody track cannot be widened
