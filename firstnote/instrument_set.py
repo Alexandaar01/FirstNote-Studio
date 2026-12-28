@@ -696,6 +696,20 @@ NEW = {
                           presets={"Short": dict(decay=2.2), "Long": dict(decay=0.25), "Warm": dict(spectrum=[1, .12, .03])}),
     "pluck_synth": _voice("Synth plucks and arps", "Pluck synth", 84, spectrum=[1, .6, .4, .3, .2, .1], floor=0.0, decay=6.0, attack=0.002, release=0.1, open=(8.0, 7, 0.08),
                           presets={"Short": dict(decay=11.0), "Long": dict(decay=3.0), "Soft": dict(open=(3.0, 5, 0.12))}),
+    # ---- added in 0.54.0
+    "boys_choir": _voice("Voices", "Boys choir", 52, spectrum="saw", floor=1.0, decay=0.0, attack=0.22, release=0.5, unison=[-12, -4, 5, 13], formants=[(f * 1.25, b, g) for f, b, g in OO],
+                         vibrato=(5.2, 8, 0.3), breath=0.01,
+                         presets={"Soft": dict(attack=0.45), "Ah": dict(formants=[(f * 1.25, b, g) for f, b, g in AH]), "Big": dict(unison=[-22, -11, -3, 4, 12, 23])}),
+    "tenor_voice": _voice("Voices", "Tenor voice", 53, spectrum="saw", floor=1.0, decay=0.0, attack=0.07, release=0.2, formants=AH, vibrato=(5.2, 14, 0.4), breath=0.02,
+                          presets={"Soft": dict(attack=0.15), "Oh": dict(formants=OH), "Plain": dict(vibrato=None)}),
+    "bass_voice": _voice("Voices", "Bass voice", 53, spectrum="saw", floor=1.0, decay=0.0, attack=0.09, release=0.22, formants=[(f * 0.78, b, g) for f, b, g in OH], vibrato=(4.6, 12, 0.35), breath=0.015,
+                         presets={"Soft": dict(attack=0.2), "Husky": dict(breath=0.06), "Plain": dict(vibrato=None)}),
+    "violin_section": _voice("Strings", "Violin section", 40, spectrum="saw", floor=1.0, decay=0.0, attack=0.12, release=0.3, unison=[-9, -3, 3, 9], open=(2.6, 6, 0.15), vibrato=(5.6, 12, 0.35),
+                             presets={"Slow": dict(attack=0.35), "Tight": dict(attack=0.04), "Soft": dict(open=(1.4, 4, 0.2))}),
+    "cello_section": _voice("Strings", "Cello section", 42, spectrum="saw", floor=1.0, decay=0.0, attack=0.14, release=0.3, unison=[-8, 0, 8], open=(1.6, 5, 0.18), vibrato=(4.8, 10, 0.35), body="bass", body_mix=0.3,
+                            presets={"Slow": dict(attack=0.4), "Tight": dict(attack=0.05), "Warm": dict(open=(1.0, 3, 0.22))}),
+    "dark_strings": _voice("Strings", "Dark strings", 48, spectrum="saw", floor=1.0, decay=0.0, attack=0.3, release=0.6, unison=[-10, -3, 4, 11], open=(0.9, 3, 0.25),
+                           presets={"Slow": dict(attack=0.7), "Tight": dict(attack=0.08), "Brighter": dict(open=(1.8, 5, 0.18))}),
 }
 
 # Sound groups, in the order the sound browser shows them.
