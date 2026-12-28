@@ -827,6 +827,19 @@ NEW = {
                   presets={"Slow": dict(attack=0.4), "Plain": dict(unison=None), "Wide": dict(unison=[-12, 0, 12])}),
     "neon_pad": _voice("Synth pads", "Neon pad", 90, spectrum="saw", floor=1.0, decay=0.0, attack=0.6, release=1.1, unison=[-14, -4, 4, 14], bright=0.5,
                   presets={"Slow": dict(attack=1.2), "Soft": dict(bright=0.2), "Narrow": dict(unison=[-5, 5])}),
+    # ---- added in 0.64.0
+    "pan_whistle": _voice("Woodwinds", "Pan whistle", 75, spectrum=[1, .08, .03], floor=1.0, decay=0.0, attack=0.07, release=0.15, breath=0.07, vibrato=(4.8, 8, 0.5),
+                  presets={"Soft": dict(attack=0.16), "Plain": dict(vibrato=None), "Airy": dict(breath=0.14)}),
+    "tremolo_violin": _voice("Strings", "Tremolo violin", 44, spectrum="saw", floor=1.0, decay=0.0, attack=0.08, release=0.2, vibrato=(9.0, 12, 0.0), bright=0.5,
+                  presets={"Soft": dict(attack=0.2), "Slow": dict(vibrato=(6.0, 12, 0.0)), "Bright": dict(bright=0.9)}),
+    "bell_keys": _voice("Keys", "Bell keys", 8, spectrum=[1, .1, .35, .05, .2], stretch=0.001, decay=2.2, bright=0.6, floor=0.0, attack=0.002, release=0.6,
+                  presets={"Short": dict(decay=1.0), "Long": dict(decay=4.0), "Soft": dict(bright=0.25)}),
+    "whistle_synth": _voice("Synth leads", "Whistle synth", 78, spectrum=[1, .04], floor=1.0, decay=0.0, attack=0.05, release=0.18, vibrato=(5.6, 12, 0.5), breath=0.03,
+                  presets={"Plain": dict(vibrato=None), "Airy": dict(breath=0.1), "Slow": dict(attack=0.2)}),
+    "dirty_bass": _voice("Bass", "Dirty bass", 38, spectrum="square", floor=1.0, decay=0.0, attack=0.006, release=0.08, unison=[-6, 6], open=(3.0, 5, 0.25), res=1.2,
+                  presets={"Tight": dict(release=0.04), "Soft": dict(open=(2.0, 4, 0.3)), "Wide": dict(unison=[-14, 0, 14])}),
+    "night_pad": _voice("Synth pads", "Night pad", 92, spectrum=[1, .3, .1], floor=1.0, decay=0.0, attack=1.3, release=2.0, unison=[-10, 0, 10],
+                  presets={"Slow": dict(attack=2.2), "Wide": dict(unison=[-22, -8, 8, 22]), "Soft": dict(spectrum=[1, .15, .05])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

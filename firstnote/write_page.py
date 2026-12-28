@@ -210,7 +210,7 @@ def build(app):
     top = app.card(app.main)
     head = tk.Frame(top, bg=c["card"])
     head.pack(fill="x")
-    app.label(head, "Write notes", "h2").pack(side="left")
+    app.label(head, "Write a piece", "h2").pack(side="left")
     FlatButton(head, "Save to the Studio", lambda: save_to_studio(app), app).pack(side="right")
     FlatButton(head, "From the Studio", lambda: from_studio(app), app, kind="secondary").pack(side="right", padx=8)
     app.label(top, "Write each part as text (C4 D4 E4:0.5, C4+E4+G4:2 for a chord, R for a rest), click the piano, or play it with your "

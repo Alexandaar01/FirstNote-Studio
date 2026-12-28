@@ -23,7 +23,7 @@ class LearnView:
         top = a.card(self.parent)
         head = tk.Frame(top, bg=c["card"])
         head.pack(fill="x")
-        a.label(head, "Learn", "h2").pack(side="left")
+        a.label(head, "Pick a drill", "h2").pack(side="left")
         a.label(head, "Short ear-training questions. Nothing is recorded and nothing leaves your computer.", "small").pack(side="left", padx=14)
         row = tk.Frame(top, bg=c["card"])
         row.pack(fill="x", pady=(12, 0))
