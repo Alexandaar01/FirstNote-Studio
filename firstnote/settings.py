@@ -7,6 +7,7 @@ import json
 import os
 
 DEFAULTS = {
+    "wav_loudness": "peak",            # saving a song as WAV: "peak" (just under full scale), "streaming" (about -14 dB average) or "loud" (about -9 dB)
     "autosave_seconds": 45,            # the Studio copies an unsaved song to a safe place this often (0 = never)
     "check_updates_on_start": False,   # opt-in: asks GitHub if a new version exists
     "update_library_weekly": False,    # opt-in: refresh installed song sources about once a week

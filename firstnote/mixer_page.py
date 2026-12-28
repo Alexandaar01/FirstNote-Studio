@@ -29,6 +29,8 @@ class MixerView:
         a.caption(head, "Mixer").pack(side="left")
         a.label(head, "Drag a fader (double-click to reset). The slider above it pans the track.",
                 "small").pack(side="left", padx=12)
+        self.small_button(head, "How loud is the song?", page.song_loudness).pack(side="right")
+        self.small_button(head, "Balance levels", page.balance_levels).pack(side="right", padx=(0, 6))
         row = tk.Frame(self.parent, bg=c["card"])
         row.pack(fill="both", expand=True, pady=(10, 0))
         for i, t in enumerate(page.p.tracks):

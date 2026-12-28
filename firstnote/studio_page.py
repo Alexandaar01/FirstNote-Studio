@@ -2315,8 +2315,29 @@ class StudioPage:
             return
         path = filedialog.asksaveasfilename(defaultextension=".wav", filetypes=[("WAV audio", "*.wav")], initialfile="my song.wav")
         if path:
-            studio.export_wav(self.p, path)
+            studio.export_wav(self.p, path, loudness=self.app.wav_loudness())
             self.app.set_status(f"Saved {os.path.basename(path)}. Drag it into your DAW or music app.")
+
+    def song_loudness(self):
+        if studio.is_empty(self.p):
+            self.app.set_status("The song is empty, so there is nothing to measure yet.")
+            return
+        peak, avg = studio.song_loudness(self.p)
+        self.app.set_status("The song is silent." if avg is None else
+                            f"The song averages {avg:.1f} dB and peaks at {peak:.1f} dB: {studio.loudness_words(avg)}.")
+
+    def balance_levels(self):
+        if studio.is_empty(self.p):
+            self.app.set_status("The song is empty, so there is nothing to balance yet.")
+            return
+        self.edit()
+        n = studio.auto_balance(self.p)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("The tracks are already about equally loud (or there is only one).")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Balanced the faders: {n} track{'s' if n != 1 else ''} moved so every track is about equally loud. Adjust by ear from here.")
 
     def export_stems(self):
         if studio.is_empty(self.p):

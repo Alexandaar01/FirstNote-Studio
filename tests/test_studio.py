@@ -869,3 +869,45 @@ def test_a_recording_can_be_snapped_to_whole_bars():
     tiny = studio.Track("R", "audio", audio=np.full(100, 0.3, np.float32))
     assert studio.audio_snap_to_bars(p, tiny) == 1 and len(tiny.audio) == bar
     assert studio.audio_snap_to_bars(p, studio.Track("E", "audio", audio=np.zeros(0, np.float32))) == 0
+
+
+def test_loudness_report_loudness_matching_and_balancing(tmp_path):
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr * 2) / sr
+    tone = (0.5 * np.sin(2 * np.pi * 440 * x)).astype(np.float32)
+    peak, avg = studio.loudness_db(tone)
+    assert abs(peak - (-6.02)) < 0.1 and abs(avg - (-9.03)) < 0.2
+    assert studio.loudness_db(np.zeros(100)) == (None, None)
+    both = np.stack([tone, tone], axis=1)
+    quiet_tail = np.concatenate([both, np.zeros((sr * 6, 2), np.float32)])
+    assert abs(studio.loudness_db(quiet_tail)[1] - studio.loudness_db(both)[1]) < 0.2     # a silent tail does not make the song look quiet
+    for target in (-14.0, -9.0):
+        got = studio.match_loudness(both * 0.2, target)
+        assert abs(studio.loudness_db(got)[1] - target) < 1.0 and np.abs(got).max() <= 0.97 + 1e-6
+    sines = np.stack([np.sin(2 * np.pi * 200 * x)] * 2, axis=1).astype(np.float32)
+    loud = studio.match_loudness(sines, -4.0)                                            # asking for more than fits: rounded off, never past the ceiling
+    assert np.abs(loud).max() <= 0.97 + 1e-6 and studio.match_loudness(np.zeros((10, 2)), -14.0).shape == (10, 2)
+    assert "quiet" in studio.loudness_words(-30) and "streaming" in studio.loudness_words(-14) and "loud" in studio.loudness_words(-6) and "silent" in studio.loudness_words(None)
+
+    p = studio.new_project()
+    p.tracks[0].notes = [[0, 60, 8], [8, 64, 8]]
+    p.tracks[0].volume = 0.8
+    pk, av = studio.song_loudness(p)
+    assert pk < 0 and av < pk
+    from firstnote.audio import load
+    paths = {}
+    for mode in ("peak", "streaming", "loud"):
+        paths[mode] = str(tmp_path / f"{mode}.wav")
+        studio.export_wav(p, paths[mode], loudness=mode)
+    avgs = {m: studio.loudness_db(load(paths[m], studio.SR)[0])[1] for m in paths}
+    assert avgs["streaming"] < avgs["loud"] and abs(avgs["streaming"] - (-14.0)) < 1.5 and abs(avgs["loud"] - (-9.0)) < 1.5
+
+    q = studio.new_project()
+    q.tracks = [studio.Track("a", "melody", notes=[[0, 60, 8]]), studio.Track("b", "melody", notes=[[0, 72, 8]]), studio.Track("c", "melody", notes=[[0, 48, 8]])]
+    q.tracks[0].volume, q.tracks[1].volume, q.tracks[2].volume = 1.0, 0.2, 0.5               # a lopsided mix
+    assert studio.auto_balance(q) >= 1
+    levels = [a for _, a in studio.track_levels(q)]
+    mixed = [20 * np.log10(t.volume) + a for (t, _), a in zip(studio.track_levels(q), levels)]
+    assert max(mixed) - min(mixed) < 4.0 and all(0.05 <= t.volume <= 1.0 for t in q.tracks)
+    assert studio.auto_balance(studio.new_project()) == 0

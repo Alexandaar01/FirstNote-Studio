@@ -1337,7 +1337,7 @@ class App:
                                             initialfile="my piece.wav")
         if path:
             from . import studio
-            studio.export_wav(p, path)
+            studio.export_wav(p, path, loudness=self.wav_loudness())
             self.set_status(f"Saved {os.path.basename(path)}.")
 
     def load_midi(self):
@@ -1568,6 +1568,15 @@ class App:
         self.autosave_choice = tk.StringVar(value=str(int(self.prefs.get("autosave_seconds", 45))))
         self.segment(saving, [("0", "Off"), ("30", "Every 30 seconds"), ("45", "Every 45 seconds"), ("120", "Every 2 minutes")],
                      self.autosave_choice, lambda *_: self.set_autosave(int(self.autosave_choice.get()))).pack(anchor="w")
+
+        wavs = self.card(self.main)
+        self.label(wavs, "Saving WAV files", "body").pack(anchor="w")
+        self.label(wavs, "How loud a song is when you save it as a WAV file. Streaming sites turn loud songs down to about -14 dB, so that choice "
+                         "is the safest for sharing; Loud is for songs you want to stand out. Peaks are rounded off smoothly, never cut flat.",
+                   "small", wraplength=640).pack(anchor="w", pady=(2, 8))
+        self.wav_choice = tk.StringVar(value=str(self.prefs.get("wav_loudness", "peak")))
+        self.segment(wavs, [("peak", "Just under full"), ("streaming", "Streaming (-14 dB)"), ("loud", "Loud (-9 dB)")],
+                     self.wav_choice, lambda *_: self.set_wav_loudness(self.wav_choice.get())).pack(anchor="w")
 
         upd = self.card(self.main)
         self.label(upd, "Updates and health", "body").pack(anchor="w")
@@ -1901,6 +1910,23 @@ class App:
         self.root.bind("<Down>", studio_key(lambda: self.studio.move_picked(0, -1)))
 
     AUTOSAVE_MS = 45000
+
+    def wav_loudness(self):
+        """How loud saved WAV files are (Settings > Saving WAV files): "peak", "streaming" or "loud"."""
+        from . import studio
+        value = self.prefs.get("wav_loudness", "peak")
+        return value if value in studio.WAV_LOUDNESS else "peak"
+
+    def set_wav_loudness(self, value):
+        from . import settings, studio
+        self.prefs["wav_loudness"] = value if value in studio.WAV_LOUDNESS else "peak"
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass
+        self.set_status({"peak": "WAV files are saved with their loudest peak just under full scale.",
+                         "streaming": "WAV files are saved at about -14 dB average loudness, like songs on streaming sites.",
+                         "loud": "WAV files are saved loud, at about -9 dB average."}[self.prefs["wav_loudness"]])
 
     def autosave_ms(self):
         """How often the Studio copies unsaved work (Settings > Saving), in milliseconds; 0 means never."""
