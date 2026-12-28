@@ -29,6 +29,8 @@ class MixerView:
         a.caption(head, "Mixer").pack(side="left")
         self.small_button(head, "How loud is the song?", page.song_loudness).pack(side="right")
         self.small_button(head, "Balance levels", page.balance_levels).pack(side="right", padx=(0, 6))
+        self.small_button(head, "Check the tone", page.song_tone).pack(side="right", padx=(0, 6))
+        self.small_button(head, "Spread", page.spread_tracks).pack(side="right", padx=(0, 6))
         a.label(self.parent, "Drag a fader (double-click to reset). The slider above it pans the track.", "small").pack(anchor="w", pady=(4, 0))
         row = tk.Frame(self.parent, bg=c["card"])
         row.pack(fill="both", expand=True, pady=(10, 0))

@@ -1724,6 +1724,75 @@ def export_wav(p, path, sr=SR, loudness=None):
     save_wav(path, out, sr)
 
 
+def tone_shares(y, sr=SR):
+    """How the sound's energy is shared between (bass under 250 Hz, middle 250 Hz to 4 kHz, treble over 4 kHz), as three numbers that add up to 1.
+    None for silence."""
+    y = np.asarray(y, np.float64)
+    flat = y if y.ndim == 1 else y.mean(axis=1)
+    if not flat.size or float(np.abs(flat).max()) < 1e-6:
+        return None
+    power = np.abs(np.fft.rfft(flat)) ** 2
+    f = np.fft.rfftfreq(len(flat), 1.0 / sr)
+    parts = [float(power[f < 250].sum()), float(power[(f >= 250) & (f < 4000)].sum()), float(power[f >= 4000].sum())]
+    total = sum(parts) or 1.0
+    return tuple(x / total for x in parts)
+
+
+def tone_words(shares):
+    """A plain-words reading of tone_shares."""
+    if shares is None:
+        return "The song is silent."
+    bass, mid, treble = shares
+    if bass > 0.8:
+        return "very heavy on the bass: the low notes carry nearly all the energy, so it may sound boomy on small speakers"
+    if bass > 0.6:
+        return "bass-heavy: try quieter bass or low notes, or a brighter sound on the other tracks"
+    if treble < 0.002 and mid > 0.3:
+        return "dark: there is hardly any sparkle; a brighter instrument or a little treble could help"
+    if treble > 0.15:
+        return "bright: a lot of high sparkle; it may sound thin or harsh on some speakers"
+    if bass < 0.1:
+        return "light on the bass: add a bass line or lower notes if you want it to feel fuller"
+    return "well balanced between low, middle and high"
+
+
+def song_tone(p, sr=SR):
+    """(bass, middle, treble) shares of the song as it would be saved, or None for silence."""
+    return tone_shares(render_stereo(p, sr), sr)
+
+
+def mono_loss_db(y):
+    """How many dB quieter a stereo mix gets when both sides are added into one (as on a phone speaker or a club system). 0 for a mix that
+    is already the same on both sides; None for silence."""
+    y = np.asarray(y, np.float64)
+    if y.ndim != 2 or y.shape[1] != 2 or float(np.abs(y).max()) < 1e-6:
+        return None
+    stereo = float(np.sqrt(np.mean(y ** 2)))
+    mono = float(np.sqrt(np.mean(((y[:, 0] + y[:, 1]) / 2) ** 2)))
+    return max(0.0, 20 * float(np.log10(stereo / (mono + 1e-12))))
+
+
+def spread_tracks(p):
+    """Place the tracks across the stereo picture: drums and the lowest melody stay in the middle, the rest alternate left and right, a little
+    more for each pair. Returns how many tracks moved."""
+    movers = [t for t in p.tracks if t.kind != "drums"]
+    movers.sort(key=lambda t: (min((n[1] for n in t.notes), default=60) if t.kind == "melody" else 60))
+    if movers and movers[0].kind == "melody" and len(movers) > 1:
+        movers = movers[1:]                                       # the lowest track (the bass) stays in the middle
+    moved = 0
+    for k, t in enumerate(movers):
+        side = -1 if k % 2 == 0 else 1
+        pan = round(side * min(0.8, 0.35 + 0.15 * (k // 2)), 2)
+        if abs(t.pan - pan) > 0.005:
+            t.pan = pan
+            moved += 1
+    for t in p.tracks:
+        if t.kind == "drums" and abs(t.pan) > 0.005:
+            t.pan = 0.0
+            moved += 1
+    return moved
+
+
 def track_levels(p, sr=SR):
     """[(track, average dB of the track at volume 1)] for every audible track that makes sound."""
     out = []

@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2445,6 +2445,12 @@ def test_wav_loudness_setting_and_the_mixer_loudness_buttons(app, tmp_path):
     page.balance_levels()
     app._drain_ui_queue()
     assert "balance" in app.status_text.get().lower() or "equally" in app.status_text.get().lower()
+    page.song_tone()
+    app._drain_ui_queue()
+    assert "Tone:" in app.status_text.get() and "mono" in app.status_text.get()
+    page.spread_tracks()
+    app._drain_ui_queue()
+    assert "pread" in app.status_text.get() or "already" in app.status_text.get()
     page.mode.set("mixer")
     page.set_mode()
     app.root.update()
