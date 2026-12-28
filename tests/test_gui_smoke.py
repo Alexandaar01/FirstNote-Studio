@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "ink", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2724,3 +2724,57 @@ def test_slim_rail_recent_messages_and_shortcuts(app):
         app.set_status(f"message {i}")
     app._drain_ui_queue()
     assert len(app.status_log) == 30 and app.status_log[-1] == "message 39"
+
+
+def test_buttons_work_from_the_keyboard_and_density_changes_the_room(app):
+    from firstnote import gui
+    hits = []
+    frame = tk.Frame(app.root)
+    b = gui.FlatButton(frame, "Try me", lambda: hits.append(1), app)
+    b.pack()
+    frame.pack()
+    app.root.update()
+    assert str(b.cget("takefocus")) == "1"
+    b.focus_force()
+    app.root.update()
+    assert b.focused is True
+    b.event_generate("<Return>")
+    b.event_generate("<space>")
+    app.root.update()
+    assert len(hits) == 2
+    b.state = "disabled"
+    b.event_generate("<Return>")
+    app.root.update()
+    assert len(hits) == 2                                              # a disabled button ignores the keys
+    app.root.focus_force()
+    app.root.update()
+    assert b.focused is False
+    frame.destroy()
+    heights = {}
+    for name in ("snug", "normal", "roomy"):
+        app.set_density(name)
+        app.show_page("settings")
+        app.root.update()
+        heights[name] = app.main.winfo_reqheight()
+        assert app.main.winfo_reqwidth() <= app.scroll.winfo_width(), name
+    assert heights["snug"] < heights["normal"] < heights["roomy"]
+    app.set_density("nonsense")
+    assert app.prefs["density"] == "normal"
+
+
+def test_slim_rail_icons_show_their_name_when_you_rest_on_them(app):
+    app.prefs["slim_rail"] = False
+    app.build()
+    app.root.update()
+    tip = app.nav["studio"].tip
+    assert tip.text_fn() == ""                                          # the wide rail already shows the names
+    app.toggle_slim_rail()
+    app.root.update()
+    tip = app.nav["studio"].tip
+    assert tip.text_fn() == "FirstNote Studio"
+    tip.show()
+    app.root.update()
+    assert tip.win is not None and tip.win.winfo_exists()
+    tip.hide()
+    assert tip.win is None
+    app.toggle_slim_rail()

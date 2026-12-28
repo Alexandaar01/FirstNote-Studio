@@ -138,6 +138,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - floor)
     tl = np.exp(-(((x - 150.0) ** 2 + (y - 150.0) ** 2) / (2 * 90.0 ** 2)))[..., None] * 0.03 * body[..., None]      # a soft light in the top left corner, where the light seems to come from
     rgb = rgb * (1 - tl) + 255.0 * tl
+    mid = np.clip(1.0 - np.abs(x - 512.0) / 380.0, 0.0, 1.0)[..., None] * np.clip(1.0 - np.abs(y - 520.0) / 420.0, 0.0, 1.0)[..., None] * 0.02 * body[..., None]      # the middle of the tile lifts a touch, like a gently domed surface
+    rgb = rgb * (1 - mid) + 255.0 * mid
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it

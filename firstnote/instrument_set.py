@@ -801,6 +801,19 @@ NEW = {
                   presets={"Plain": dict(vibrato=None), "Thin": dict(pulse=0.12), "Wide": dict(pulse=0.5)}),
     "slap_pop": _voice("Bass", "Pop bass", 37, spectrum=[1, .7, .45, .25, .12], decay=2.4, bright=0.7, floor=0.0, attack=0.003, release=0.08, noise=0.06, noise_decay=120,
                   presets={"Soft": dict(bright=0.3), "Short": dict(decay=4.5), "Round": dict(spectrum=[1, .3, .1])}),
+    # ---- added in 0.62.0
+    "tarogato": _voice("Woodwinds", "Tarogato", 71, spectrum=[1, .55, .35, .2, .1], floor=1.0, decay=0.0, attack=0.04, release=0.12, vibrato=(5.0, 8, 0.4), noise=0.03,
+                  presets={"Soft": dict(attack=0.1), "Plain": dict(vibrato=None), "Dark": dict(spectrum=[1, .3, .15])}),
+    "rebab": _voice("Strings", "Rebab", 110, spectrum="saw", floor=1.0, decay=0.0, attack=0.07, release=0.14, vibrato=(5.4, 11, 0.4), formants=[(450, 130, 1.0), (1200, 180, 0.5)],
+                  presets={"Soft": dict(attack=0.15), "Plain": dict(vibrato=None), "Bright": dict(formants=[(700, 150, 1.0), (1700, 200, 0.6)])}),
+    "mellow_clav": _voice("Keys", "Mellow clav", 7, spectrum=[1, .6, .35, .2, .1], decay=3.0, bright=0.5, floor=0.0, attack=0.002, release=0.08, noise=0.05, noise_decay=120,
+                  presets={"Short": dict(decay=5.5), "Long": dict(decay=1.6), "Dark": dict(spectrum=[1, .3, .1])}),
+    "siren_lead": _voice("Synth leads", "Siren lead", 81, spectrum="saw", floor=1.0, decay=0.0, attack=0.03, release=0.15, vibrato=(6.0, 30, 0.2),
+                  presets={"Plain": dict(vibrato=None), "Slow": dict(vibrato=(3.5, 30, 0.2)), "Soft": dict(attack=0.12)}),
+    "tube_bass": _voice("Bass", "Tube bass", 38, spectrum=[1, .2, .1], decay=2.5, bright=0.3, floor=0.0, attack=0.008, release=0.14,
+                  presets={"Short": dict(decay=4.5), "Long": dict(decay=1.2), "Rich": dict(spectrum=[1, .5, .25, .1])}),
+    "sunrise_pad": _voice("Synth pads", "Sunrise pad", 88, spectrum=[1, .4, .2, .1], floor=1.0, decay=0.0, attack=1.0, release=1.5, unison=[-10, 0, 10], vibrato=(0.3, 8, 0.4),
+                  presets={"Slow": dict(attack=1.8), "Still": dict(vibrato=None), "Wide": dict(unison=[-20, -7, 7, 20])}),
 }
 
 # Sound groups, in the order the sound browser shows them.
