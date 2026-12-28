@@ -1370,6 +1370,9 @@ class StudioPage:
             items += [("Denoise (clean up background noise)", lambda: self.add_denoise(t)),
                       ("Normalize (make it as loud as it can be)", lambda: self.audio_edit(t, "normalize")),
                       ("Normalize every recording in the song", lambda: self.audio_edit(t, "normalize_all")) if sum(1 for x in self.p.tracks if x.kind == "audio") > 1 else False,
+                      ("Even out the volume (quiet parts up, loud parts down)", lambda: self.audio_edit(t, "even")),
+                      ("Cut low rumble", lambda: self.audio_edit(t, "rumble")),
+                      ("How loud is it?", lambda: self.audio_edit(t, "levels")),
                       ("Fade in and out", lambda: self.audio_edit(t, "fade")),
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
                       ("Shorten long pauses", lambda: self.audio_edit(t, "gaps")),
@@ -1542,6 +1545,15 @@ class StudioPage:
         elif what == "normalize_all":
             n = studio.normalize_all(self.p)
             self.app.set_status(f"Normalized {n} recording{'s' if n != 1 else ''}: each one now peaks at the same level.")
+        elif what == "even":
+            closer = studio.audio_even_out(t)
+            self.app.set_status(f"Evened out the volume: the loud and quiet parts are now {closer:.1f} dB closer." if closer > 0.05 else "The volume was already even.")
+        elif what == "rumble":
+            share = studio.audio_cut_rumble(t)
+            self.app.set_status(f"Cut the low rumble ({share * 100:.1f}% of the sound was below 80 Hz)." if share > 0.0005 else "There was hardly any low rumble to cut.")
+        elif what == "levels":
+            peak, avg = studio.audio_levels(t)
+            self.app.set_status("The recording is silent." if peak is None else f"The loudest moment is at {peak:.1f} dB and the average loudness is {avg:.1f} dB (0 dB is the loudest possible).")
         elif what == "fade":
             studio.audio_fade(t)
             self.app.set_status("Added a short fade in and a longer fade out.")

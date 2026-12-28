@@ -1424,6 +1424,11 @@ def test_right_click_menus_on_tracks_and_the_roll_do_their_jobs(app, monkeypatch
     before = float(np.abs(app.project.tracks[last].audio).max())
     acts(app.studio.track_menu(last))["Louder (+3 dB)"]()
     assert float(np.abs(app.project.tracks[last].audio).max()) > before * 1.3
+    # the 0.48.0 recording tools say what they did
+    for label, word in (("How loud is it?", "average loudness"), ("Cut low rumble", "rumble"), ("Even out the volume (quiet parts up, loud parts down)", "volume")):
+        acts(app.studio.track_menu(last))[label]()
+        app._drain_ui_queue()
+        assert word in app.status_text.get(), label
     n_before = len(app.project.tracks)
     acts(app.studio.track_menu(last))["Repeat to fill the song"]()
     assert len(app.project.tracks[last].audio) >= before and app.studio is not None

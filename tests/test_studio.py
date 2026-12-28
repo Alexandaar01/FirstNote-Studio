@@ -809,3 +809,33 @@ def test_bar_chords_name_the_chord_of_each_bar():
     names = studio.bar_chords(t, 0, 3)
     assert names[0] == "C major" and names[1] == "D minor" and names[2] is None        # bar 3 has one note only
     assert studio.bar_chords(studio.Track("E", "melody", notes=[]), 0, 2) == [None, None]
+
+
+def test_even_out_cut_rumble_and_levels():
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr * 2) / sr
+    tone = np.sin(2 * np.pi * 440 * x)
+    swell = (tone * np.concatenate([np.full(sr, 0.05), np.full(sr, 0.6)])).astype(np.float32)        # one quiet second, one loud second
+    t = studio.Track("R", "audio", audio=swell.copy())
+    closer = studio.audio_even_out(t)
+    assert closer > 3.0 and len(t.audio) == len(swell)                                  # the gap between quiet and loud shrank
+    assert abs(np.abs(t.audio).max() - np.abs(swell).max()) < 0.02                     # the loudest peak is unchanged
+    assert np.abs(t.audio[:sr]).max() > 0.05 * 2                                        # the quiet second came up
+    silent = studio.Track("S", "audio", audio=np.zeros(1000, np.float32))
+    assert studio.audio_even_out(silent) == 0.0 and studio.audio_even_out(studio.Track("E", "audio", audio=np.zeros(0, np.float32))) == 0.0
+
+    music = 0.3 * np.sin(2 * np.pi * 440 * x)
+    mixed = (music + 0.3 * np.sin(2 * np.pi * 30 * x)).astype(np.float32)               # a 30 Hz thump under a 440 Hz note
+    t = studio.Track("R", "audio", audio=mixed.copy())
+    share = studio.audio_cut_rumble(t)
+    assert 0.3 < share < 0.7 and len(t.audio) == len(mixed)
+    spec = np.abs(np.fft.rfft(t.audio.astype(np.float64)))
+    f = np.fft.rfftfreq(len(t.audio), 1 / sr)
+    assert spec[np.argmin(abs(f - 30))] < 0.05 * spec[np.argmin(abs(f - 440))]          # the thump is gone, the note stays
+    assert studio.audio_cut_rumble(studio.Track("E", "audio", audio=np.zeros(0, np.float32))) == 0.0
+
+    peak, avg = studio.audio_levels(studio.Track("L", "audio", audio=(0.5 * tone).astype(np.float32)))
+    assert abs(peak - (-6.02)) < 0.1 and abs(avg - (-9.03)) < 0.2
+    assert studio.audio_levels(silent) == (None, None)
+

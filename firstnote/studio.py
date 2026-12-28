@@ -1168,6 +1168,57 @@ def audio_fade(t, fade_in=0.05, fade_out=0.15, sr=SR):
     t.audio = y.astype(np.float32)
 
 
+def _spread_db(y, sr):
+    """How far the loud parts are above the quiet parts, in dB (the 90th against the 20th percentile of the loudness)."""
+    import numpy as np
+    w = max(1, int(0.05 * sr))
+    level = np.sqrt(np.convolve(np.asarray(y, np.float64) ** 2, np.ones(w) / w, mode="same")) + 1e-6
+    lo, hi = np.percentile(level, [20, 90])
+    return 20 * float(np.log10(hi / lo))
+
+
+def audio_even_out(t, amount=0.6, sr=SR):
+    """Make loud and quiet parts closer in volume (a simple levelling compressor). amount: 0 changes nothing, 1 is strong.
+    The result keeps the same peak as before. Returns how many dB closer the loud and quiet parts got."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    if not len(y) or float(np.abs(y).max()) < 1e-6:
+        return 0.0
+    w = max(1, int(0.05 * sr))
+    level = np.sqrt(np.convolve(y ** 2, np.ones(w) / w, mode="same")) + 1e-6   # how loud it is around each moment
+    target = float(np.sqrt(np.mean(y ** 2))) + 1e-6
+    gain = (target / level) ** amount                                          # quiet parts up, loud parts down
+    gain = np.convolve(np.clip(gain, 0.25, 4.0), np.ones(w) / w, mode="same")    # smooth, so it never clicks
+    out = y * gain
+    out *= float(np.abs(y).max()) / max(float(np.abs(out).max()), 1e-9)
+    t.audio = out.astype(np.float32)
+    return _spread_db(y, sr) - _spread_db(out, sr)
+
+
+def audio_cut_rumble(t, hz=80.0, sr=SR):
+    """Cut very low rumble (traffic, desk thumps, wind on the microphone) below `hz`, keeping the music. Returns the share (0 to 1) of the energy that was removed."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    if not len(y):
+        return 0.0
+    spec = np.fft.rfft(y)
+    freqs = np.fft.rfftfreq(len(y), 1.0 / sr)
+    before = float(np.sum(np.abs(spec) ** 2)) + 1e-12
+    gain = np.clip((freqs - hz * 0.5) / (hz * 0.5), 0.0, 1.0) ** 2            # off below half of hz, full volume from hz up
+    out = np.fft.irfft(spec * gain, len(y))
+    t.audio = out.astype(np.float32)
+    return max(0.0, 1.0 - float(np.sum(np.abs(spec * gain) ** 2)) / before)
+
+
+def audio_levels(t):
+    """How loud a recording is: (peak in dB, average loudness in dB), both against full scale; (None, None) for silence."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64)
+    if not len(y) or float(np.abs(y).max()) < 1e-6:
+        return None, None
+    return 20 * float(np.log10(np.abs(y).max())), 20 * float(np.log10(np.sqrt(np.mean(y ** 2)) + 1e-12))
+
+
 def normalize_all(p):
     """Bring every recording in the song to the same peak level (see audio_normalize). Returns how many recordings were changed."""
     n = 0
