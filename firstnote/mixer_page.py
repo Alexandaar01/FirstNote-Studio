@@ -39,6 +39,7 @@ class MixerView:
         ab = self.small_button(row2, "Mix A/B...", lambda: page.ab_menu(ab))
         ab.pack(side="left", padx=(6, 0))
         self.small_button(row2, "Reset mix", page.reset_mix).pack(side="right")
+        self.small_button(row2, "Flip L/R", page.flip_sides).pack(side="right", padx=(0, 6))
         self.small_button(row2, "Compare with a song...", page.compare_reference).pack(side="right", padx=(0, 6))
         self.small_button(row2, "Suggest a master", page.suggest_master).pack(side="right", padx=(0, 6))
         row = tk.Frame(self.parent, bg=c["card"])

@@ -1105,3 +1105,46 @@ def test_two_mixes_can_be_remembered_and_swapped():
     assert studio.go_to_mix(p, snap_b) == 2 and p.tracks[1].volume == 0.1 and p.tracks[0].volume == 0.3
     p.tracks.append(studio.Track("New"))                                # an added track is left alone
     assert studio.go_to_mix(p, snap_b) == 0 and len(p.tracks) == 4
+
+
+def _tone(seconds=1.0, amp=0.3, freq=220.0):
+    t = np.arange(int(studio.SR * seconds)) / studio.SR
+    return (amp * np.sin(2 * np.pi * freq * t)).astype(np.float32)
+
+
+def test_a_clipped_recording_is_found_and_smoothed():
+    wave = _tone(1.0, amp=1.6)
+    clipped = studio.Track("Voice", "audio", audio=np.clip(wave, -1.0, 1.0))
+    found = studio.recording_check(clipped)
+    assert any(not ok and "flattened" in s for ok, s in found)
+    n = studio.audio_declip(clipped)
+    assert n >= 3 and float(np.abs(clipped.audio).max()) <= 0.9                       # brought down to about -1 dB
+    # the repaired wave follows the original much more closely than the flat-topped one did
+    ref = wave / np.abs(wave).max()
+    flat = np.clip(wave, -1.0, 1.0)
+    fixed = clipped.audio / np.abs(clipped.audio).max()
+    err_flat = float(np.mean((flat / np.abs(flat).max() - ref) ** 2))
+    err_fixed = float(np.mean((fixed - ref) ** 2))
+    assert err_fixed < err_flat
+    clean = studio.Track("Clean", "audio", audio=_tone(1.0, amp=0.4))
+    before = clean.audio.copy()
+    assert studio.audio_declip(clean) == 0 and np.array_equal(clean.audio, before)    # a clean recording is left alone
+
+
+def test_recording_check_words_the_problems():
+    quiet = studio.Track("Quiet", "audio", audio=_tone(1.0, amp=0.01))
+    assert any(not ok and "quiet" in s for ok, s in studio.recording_check(quiet))
+    good = studio.Track("Good", "audio", audio=_tone(1.0, amp=0.4))
+    assert all(ok for ok, _ in studio.recording_check(good)[:2])
+    assert studio.recording_check(studio.Track("Empty", "audio", audio=np.zeros(1000, np.float32)))[0][1] == "The recording is silent."
+    shifted = studio.Track("Offset", "audio", audio=_tone(1.0, amp=0.3) + 0.2)
+    assert any("off-centre" in s for _ok, s in studio.recording_check(shifted))
+    padded = studio.Track("Padded", "audio", audio=np.concatenate([np.zeros(studio.SR * 2, np.float32), _tone(1.0, amp=0.4), np.zeros(studio.SR * 3, np.float32)]))
+    assert any("silence at the start" in s for _ok, s in studio.recording_check(padded))
+
+
+def test_flip_left_and_right():
+    p = studio.Project(100, 2, [studio.Track("A"), studio.Track("B"), studio.Track("C")])
+    p.tracks[0].pan, p.tracks[1].pan = -0.6, 0.25
+    assert studio.flip_left_right(p) == 2 and (p.tracks[0].pan, p.tracks[1].pan, p.tracks[2].pan) == (0.6, -0.25, 0.0)
+    assert studio.flip_left_right(studio.Project(100, 2, [studio.Track("A")])) == 0

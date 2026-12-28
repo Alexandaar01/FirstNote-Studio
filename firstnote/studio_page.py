@@ -1378,6 +1378,8 @@ class StudioPage:
                       ("Normalize every recording in the song", lambda: self.audio_edit(t, "normalize_all")) if sum(1 for x in self.p.tracks if x.kind == "audio") > 1 else False,
                       ("Even out the volume (quiet parts up, loud parts down)", lambda: self.audio_edit(t, "even")),
                       ("Cut low rumble", lambda: self.audio_edit(t, "rumble")),
+                      ("Check this recording", lambda: self.audio_edit(t, "check")),
+                      ("Soften the crackle (clipped recording)", lambda: self.audio_edit(t, "declip")),
                       ("How loud is it?", lambda: self.audio_edit(t, "levels")),
                       ("Fade in and out", lambda: self.audio_edit(t, "fade")),
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
@@ -1567,6 +1569,15 @@ class StudioPage:
         elif what == "bars":
             bars = studio.audio_snap_to_bars(self.p, t)
             self.app.set_status(f"The recording now lasts exactly {bars} bar{'s' if bars != 1 else ''}." if bars else "There is no recording to fit to bars.")
+        elif what == "check":
+            found = studio.recording_check(t)
+            bad = [s for ok, s in found if not ok]
+            self.app.set_status(" ".join(bad) if bad else "This recording looks good: " + " ".join(s for _ok, s in found))
+        elif what == "declip":
+            n = studio.audio_declip(t)
+            if not n:
+                self.app.studio_undo.pop()
+            self.app.set_status(f"Smoothed {n} flattened place{'s' if n != 1 else ''}; the recording was brought down a little so the repairs fit." if n else "This recording is not clipped, so nothing was changed.")
         elif what == "levels":
             peak, avg = studio.audio_levels(t)
             self.app.set_status("The recording is silent." if peak is None else f"The loudest moment is at {peak:.1f} dB and the average loudness is {avg:.1f} dB (0 dB is the loudest possible).")
@@ -2414,6 +2425,16 @@ class StudioPage:
             return
         self.app.show_page("studio")
         self.app.set_status(f"Added {new.name}: the original sits a little left and the copy, a hair later, a little right.")
+
+    def flip_sides(self):
+        self.edit()
+        n = studio.flip_left_right(self.p)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("Nothing is panned to a side, so there is nothing to flip.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Flipped left and right on {n} track{'s' if n != 1 else ''}. Undo flips them back.")
 
     def reset_mix(self):
         self.edit()

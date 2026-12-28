@@ -1270,6 +1270,86 @@ def audio_levels(t):
     return 20 * float(np.log10(np.abs(y).max())), 20 * float(np.log10(np.sqrt(np.mean(y ** 2)) + 1e-12))
 
 
+def _clipped_runs(y, level):
+    """[(first, last+1)] for every stretch of two or more samples in a row that sit flat at the ceiling `level` (the signature of a clipped
+    recording: a smooth peak does not stay exactly level for two samples in a row)."""
+    import numpy as np
+    y = np.asarray(y, np.float64)
+    if len(y) < 2:
+        return []
+    flat = (np.abs(y[:-1]) >= level) & (np.abs(y[1:]) >= level) & (np.abs(np.diff(y)) <= 1e-6 * max(level, 1e-9))
+    edges = np.diff(np.concatenate([[0], flat.astype(np.int8), [0]]))
+    starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
+    return [(int(a), int(b) + 1) for a, b in zip(starts, ends)]
+
+
+def audio_declip(t):
+    """Soften the crackle of a recording that was too loud when it was made: every flat-topped stretch is replaced by a smooth curve that
+    carries on the way the wave was going. Returns how many stretches were repaired (0 if the recording was not clipped).
+    The repaired peaks go above the old ceiling, so the whole recording is then brought down to -1 dB."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64).copy()
+    if len(y) < 8:
+        return 0
+    top = float(np.abs(y).max())
+    if top < 0.5:
+        return 0
+    runs = [(a, b) for a, b in _clipped_runs(y, top * 0.995) if a >= 2 and b <= len(y) - 2]
+    for a, b in runs:
+        i0, i1 = a - 1, b
+        h = float(i1 - i0)
+        m0, m1 = (y[i0] - y[i0 - 1]) * h, (y[i1 + 1] - y[i1]) * h
+        s = np.arange(a, b) - i0
+        u = s / h
+        y[a:b] = ((2 * u ** 3 - 3 * u ** 2 + 1) * y[i0] + (u ** 3 - 2 * u ** 2 + u) * m0 + (-2 * u ** 3 + 3 * u ** 2) * y[i1] + (u ** 3 - u ** 2) * m1)
+        y[a:b] = np.clip(y[a:b], -top * 2.5, top * 2.5)
+    if runs:
+        t.audio = y.astype(np.float32)
+        audio_normalize(t)
+    return len(runs)
+
+
+def recording_check(t, sr=SR):
+    """Plain-words findings about a recording: a list of (is_fine, sentence). Looks for crackle from clipping, a very quiet level, a steady offset,
+    long silence at either end and loud background noise."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float64) if t.audio is not None else np.zeros(0)
+    peak, avg = audio_levels(t) if len(y) else (None, None)
+    if peak is None:
+        return [(False, "The recording is silent.")]
+    out = []
+    top = float(np.abs(y).max())
+    runs = _clipped_runs(y, top * 0.995) if top >= 0.9 else []
+    if len(runs) >= 3:
+        out.append((False, f"It was too loud when recorded: {len(runs)} places are flattened and may crackle (try Soften the crackle)."))
+    else:
+        out.append((True, "No crackle from clipping."))
+    out.append((peak > -24, f"It is quiet (the loudest moment is {peak:.0f} dB): try Normalize." if peak <= -24 else f"The level is fine (loudest moment {peak:.0f} dB)."))
+    if abs(float(y.mean())) > 0.01:
+        out.append((False, "The wave sits off-centre, which wastes loudness (try Remove a steady offset)."))
+    live = np.flatnonzero(np.abs(y) > 10 ** (-50 / 20))
+    lead, tail = live[0] / sr, (len(y) - live[-1]) / sr
+    if lead > 1.0 or tail > 2.0:
+        out.append((False, f"There is {lead:.1f} seconds of silence at the start and {tail:.1f} at the end (try Trim silence)."))
+    w = int(0.02 * sr)
+    if len(y) >= w * 10:
+        rms = np.sqrt(np.mean(y[:len(y) // w * w].reshape(-1, w) ** 2, axis=1))
+        floor = 20 * float(np.log10(np.percentile(rms, 10) + 1e-12))
+        if floor > -45 and peak - floor < 40:
+            out.append((False, f"The quietest moments are still fairly loud ({floor:.0f} dB), so there may be background noise (try Denoise)."))
+    return out
+
+
+def flip_left_right(p):
+    """Swap left and right for the whole song: every pan goes to the other side. Returns how many tracks were off-centre."""
+    n = 0
+    for t in p.tracks:
+        if abs(t.pan) > 0.005:
+            t.pan = -t.pan
+            n += 1
+    return n
+
+
 def normalize_all(p):
     """Bring every recording in the song to the same peak level (see audio_normalize). Returns how many recordings were changed."""
     n = 0
