@@ -2326,6 +2326,31 @@ class StudioPage:
         self.app.set_status("The song is silent." if avg is None else
                             f"The song averages {avg:.1f} dB and peaks at {peak:.1f} dB: {studio.loudness_words(avg)}.")
 
+    def song_tone(self):
+        if studio.is_empty(self.p):
+            self.app.set_status("The song is empty, so there is nothing to check yet.")
+            return
+        shares = studio.song_tone(self.p)
+        if shares is None:
+            self.app.set_status("The song is silent.")
+            return
+        mono = studio.mono_loss_db(studio.render_stereo(self.p))
+        mono_text = "" if mono is None else (f" In mono it gets {mono:.1f} dB quieter, which is fine." if mono < 3.0 else f" In mono it gets {mono:.1f} dB quieter, so parts may fade on a phone speaker: try the Spread button less or keep key tracks near the middle.")
+        self.app.set_status(f"Tone: {shares[0] * 100:.0f}% bass, {shares[1] * 100:.0f}% middle, {shares[2] * 100:.1f}% treble: {studio.tone_words(shares)}.{mono_text}")
+
+    def spread_tracks(self):
+        if len(self.p.tracks) < 2:
+            self.app.set_status("Add a few tracks first, then they can be spread left and right.")
+            return
+        self.edit()
+        n = studio.spread_tracks(self.p)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("The tracks are already spread out this way.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Spread the tracks: {n} moved. Drums and the lowest track stay in the middle. Undo puts them back.")
+
     def balance_levels(self):
         if studio.is_empty(self.p):
             self.app.set_status("The song is empty, so there is nothing to balance yet.")

@@ -911,3 +911,36 @@ def test_loudness_report_loudness_matching_and_balancing(tmp_path):
     mixed = [20 * np.log10(t.volume) + a for (t, _), a in zip(studio.track_levels(q), levels)]
     assert max(mixed) - min(mixed) < 4.0 and all(0.05 <= t.volume <= 1.0 for t in q.tracks)
     assert studio.auto_balance(studio.new_project()) == 0
+
+
+def test_tone_check_mono_check_and_spreading_the_tracks():
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr * 2) / sr
+    low = np.sin(2 * np.pi * 80 * x)
+    mid = np.sin(2 * np.pi * 1000 * x)
+    high = np.sin(2 * np.pi * 8000 * x)
+    b, m, h = studio.tone_shares(low)
+    assert b > 0.99 and m < 0.01 and h < 0.01
+    b, m, h = studio.tone_shares(mid)
+    assert m > 0.99
+    b, m, h = studio.tone_shares(low + mid + 0.5 * high)
+    assert abs(b + m + h - 1.0) < 1e-9 and h > 0.05
+    assert studio.tone_shares(np.zeros(100)) is None
+    assert "bass" in studio.tone_words((0.9, 0.09, 0.01)) and "bass" in studio.tone_words((0.7, 0.29, 0.01)) and "bright" in studio.tone_words((0.2, 0.5, 0.3))
+    assert "balanced" in studio.tone_words((0.3, 0.6, 0.1)) and "dark" in studio.tone_words((0.3, 0.7, 0.0)) and "silent" in studio.tone_words(None)
+    same = np.stack([mid, mid], axis=1)
+    assert studio.mono_loss_db(same) < 0.01
+    opposite = np.stack([mid, -mid], axis=1)                                          # one side is the upside-down copy: it vanishes in mono
+    assert studio.mono_loss_db(opposite) > 30
+    assert studio.mono_loss_db(np.zeros((10, 2))) is None and studio.mono_loss_db(mid) is None
+
+    p = studio.new_project()
+    p.tracks = [studio.Track("drums", "drums"), studio.Track("bass", "melody", notes=[[0, 40, 4]]), studio.Track("keys", "melody", notes=[[0, 60, 4]]),
+                studio.Track("lead", "melody", notes=[[0, 72, 4]]), studio.Track("pad", "melody", notes=[[0, 64, 4]])]
+    p.tracks[0].pan = 0.5
+    assert studio.spread_tracks(p) >= 3
+    pans = {t.name: t.pan for t in p.tracks}
+    assert pans["drums"] == 0.0 and pans["bass"] == 0.0                              # drums and the lowest track stay in the middle
+    assert all(-0.8 <= v <= 0.8 for v in pans.values()) and sum(1 for v in pans.values() if v < 0) == 2 and sum(1 for v in pans.values() if v > 0) == 1      # the three other tracks alternate left, right, left
+    assert studio.spread_tracks(p) == 0                                              # doing it twice changes nothing
