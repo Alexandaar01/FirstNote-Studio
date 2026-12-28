@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.49.0: chord tools, whole-bar recordings, Iris look
+
+The piano roll can keep just the top or lowest note of each chord or turn every note into a major or minor chord, recordings can be trimmed or padded to whole bars, there is a new Iris look, a hairline of light on the icon, 6 world instruments and 60 presets (292 and 2,301 in all); the accuracy test now has 85 kinds of change (4,012 of 4,080 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
+
 ## 0.48.0: three new recording tools, Ember look
 
 Recordings get "Even out the volume", "Cut low rumble" and "How loud is it?", a new Ember look, a faint band of shade on the icon, 6 new keys, bass, lead and pad instruments and 60 presets (286 and 2,241 in all); the accuracy test now has 82 kinds of change (3,868 of 3,936 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.

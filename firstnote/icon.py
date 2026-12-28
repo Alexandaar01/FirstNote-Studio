@@ -112,6 +112,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - cap) + 255.0 * cap
     foot = np.exp(-(((y - 880.0) / 40.0) ** 2))[..., None] * np.clip(1.0 - np.abs(x - 512.0) / 320.0, 0.0, 1.0)[..., None] * 0.05 * body[..., None]       # a faint band of shade just above the bottom edge, so the tile looks lifted off the page
     rgb = rgb * (1 - foot)
+    edge = np.clip(1.0 - np.minimum(np.minimum(x, 1024.0 - x), np.minimum(y, 1024.0 - y)) / 14.0, 0.0, 1.0)[..., None] * 0.05 * body[..., None]      # a hairline of light right at the tile's edge, like a bevel
+    rgb = rgb * (1 - edge) + 255.0 * edge
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it
