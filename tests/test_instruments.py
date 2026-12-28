@@ -167,7 +167,7 @@ def _periodic(y, f0, sr=instruments.SR):
 
 
 NOT_PITCHED_SIMPLY = {"bell", "glockenspiel", "kalimba", "toy_piano", "metal_pad", "tubular_bell", "steel_drum", "celesta", "vibraphone",
-                      "xylophone", "marimba", "music_box", "drone", "cowbell_tuned", "gong", "gamelan", "balafon"}
+                      "xylophone", "marimba", "music_box", "drone", "cowbell_tuned", "gong", "gamelan", "balafon", "soft_vibes", "glass_marimba", "handbell", "temple_bell", "wood_chimes"}
 
 
 def test_every_instrument_repeats_at_the_note_it_was_asked_for():

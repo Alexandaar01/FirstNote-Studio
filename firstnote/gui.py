@@ -69,6 +69,9 @@ THEMES = {
     "slate": dict(bg="#10151c", card="#192029", card2="#222b36", text="#e6ecf3", muted="#8794a6",          # a cool dark blue-grey, calmer than Dark
                   accent="#4fb3d9", accent2="#8d7bff", line="#2a3441", entry="#0d1218", rail="#131921",
                   good="#3ecf8e", warn="#f5b74e", bad="#ff5d6c", key_white="#e6ecf3", key_black="#131921"),
+    "sage": dict(bg="#e5ebe2", card="#f6f9f4", card2="#ebf0e8", text="#1c2619", muted="#667460",          # a soft grey-green, like dried sage
+                 accent="#5b8a4a", accent2="#b0803a", line="#d3dccf", entry="#eff4ec", rail="#ecf1e9",
+                 good="#2a9d62", warn="#b97800", bad="#d3384a", key_white="#ffffff", key_black="#1f2a1c"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -426,7 +429,7 @@ class App:
         for ev in ("<Shift-MouseWheel>", "<Shift-Button-4>", "<Shift-Button-5>"):
             self.root.bind_all(ev, self._ignore_sideways)
         self._bind_shortcuts()
-        self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
+        self._autosave_job = self.root.after(self.autosave_ms() or self.AUTOSAVE_MS, self.autosave_tick)
         self.root.bind("<Configure>", self._root_resized, add="+")
         self.root.bind("<KeyPress>", self._on_key, add="+")
         self.root.bind_all("<Button-1>", self._release_focus, add="+")
@@ -1520,7 +1523,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))
@@ -1548,6 +1551,14 @@ class App:
         self.label(search, "Web search", "body").pack(anchor="w")
         self.label(search, "Choose one or more search engines and the browser that opens them.", "small", wraplength=640).pack(anchor="w", pady=(2, 8))
         FlatButton(search, "Search engines...", self.search_settings, self, kind="secondary").pack(anchor="w")
+
+        saving = self.card(self.main)
+        self.label(saving, "Saving", "body").pack(anchor="w")
+        self.label(saving, "While a Studio song has unsaved changes, a copy is kept on this computer so a crash does not lose your work "
+                           "(the Recent button in the Studio offers it back).", "small", wraplength=640).pack(anchor="w", pady=(2, 8))
+        self.autosave_choice = tk.StringVar(value=str(int(self.prefs.get("autosave_seconds", 45))))
+        self.segment(saving, [("0", "Off"), ("30", "Every 30 seconds"), ("45", "Every 45 seconds"), ("120", "Every 2 minutes")],
+                     self.autosave_choice, lambda *_: self.set_autosave(int(self.autosave_choice.get()))).pack(anchor="w")
 
         upd = self.card(self.main)
         self.label(upd, "Updates and health", "body").pack(anchor="w")
@@ -1882,6 +1893,29 @@ class App:
 
     AUTOSAVE_MS = 45000
 
+    def autosave_ms(self):
+        """How often the Studio copies unsaved work (Settings > Saving), in milliseconds; 0 means never."""
+        try:
+            secs = int(self.prefs.get("autosave_seconds", 45))
+        except (TypeError, ValueError):
+            secs = 45
+        return max(0, secs) * 1000
+
+    def set_autosave(self, seconds):
+        from . import settings
+        self.prefs["autosave_seconds"] = int(seconds)
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass
+        try:
+            self.root.after_cancel(self._autosave_job)
+        except (AttributeError, tk.TclError, ValueError):
+            pass
+        if seconds:
+            self._autosave_job = self.root.after(self.autosave_ms(), self.autosave_tick)
+        self.set_status("Autosave is off." if not seconds else f"Autosave: every {seconds} seconds while a song has unsaved changes.")
+
     def autosave_tick(self):
         """Every 45 seconds, copy a song with unsaved changes to the autosave file (the Studio's Recent button offers it back after a crash)."""
         try:
@@ -1892,7 +1926,8 @@ class App:
         except Exception:                                           # an autosave must never disturb the work
             pass
         try:
-            self._autosave_job = self.root.after(self.AUTOSAVE_MS, self.autosave_tick)
+            if self.autosave_ms():
+                self._autosave_job = self.root.after(self.autosave_ms(), self.autosave_tick)
         except tk.TclError:
             pass
 
@@ -2036,7 +2071,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 268 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 274 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",

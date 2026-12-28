@@ -1157,6 +1157,15 @@ def audio_fade(t, fade_in=0.05, fade_out=0.15, sr=SR):
     t.audio = y.astype(np.float32)
 
 
+def normalize_all(p):
+    """Bring every recording in the song to the same peak level (see audio_normalize). Returns how many recordings were changed."""
+    n = 0
+    for t in p.tracks:
+        if t.kind == "audio" and t.audio is not None and len(t.audio) and audio_normalize(t) != 0.0:
+            n += 1
+    return n
+
+
 def audio_trim_silence(t, threshold_db=-50.0, sr=SR):
     """Cut quiet stretches off the start and end of a recording. Returns how many seconds were removed."""
     import numpy as np
