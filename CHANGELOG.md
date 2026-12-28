@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.58.0: check a recording, soften clipping, flip left and right, Mocha look
+
+A recording can be checked in plain words and a clipped (too loud) one can be smoothed, the whole song can be flipped left to right, there is a new Mocha look, a thin soft line of light under the icon's top edge, 6 string, world, keys, lead, bass and pad instruments and 60 presets (346 instruments, 2,841 presets). The accuracy check now has 112 kinds of change (5,293 of 5,376 found, none of 90 random melodies flagged).
+
 ## 0.57.0: share your presets, match sound names, Mix A/B, Opal look
 
 Your own presets can be saved to a file and opened again, a list of sound names can be matched to the nearest FirstNote sounds, two versions of a mix can be remembered and swapped, there is a new Opal look, a faint glow in the icon's bottom right corner, 6 keys, bass, wind, lead, pad and world instruments and 60 presets (340 instruments, 2,781 presets). The accuracy check now has 109 kinds of change (5,155 of 5,232 found, none of 90 random melodies flagged).

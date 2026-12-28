@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2554,3 +2554,38 @@ def test_mix_ab_and_the_preset_file_buttons(app, tmp_path, monkeypatch):
     assert win.match_win.winfo_exists()
     win.match_win.destroy()
     win.close()
+
+
+def test_check_recording_soften_crackle_and_flip_sides(app):
+    import numpy as np
+    from firstnote import studio
+    app.show_page("studio")
+    page = app.studio
+    wave = np.clip(1.6 * np.sin(2 * np.pi * 220 * np.arange(studio.SR) / studio.SR), -1, 1).astype(np.float32)
+    t = studio.add_track(page.p, "audio", "Loud take", audio=wave)
+    app.show_page("studio")
+    app.root.update()
+    k = page.p.tracks.index(t)
+    labels = [i[0] for i in page.track_menu(k) if i]
+    assert "Check this recording" in labels and "Soften the crackle (clipped recording)" in labels
+    app._build_menu(app.root, page.track_menu(k))
+    page.audio_edit(t, "check")
+    app._drain_ui_queue()
+    assert "flattened" in app.status_text.get()
+    page.audio_edit(t, "declip")
+    app._drain_ui_queue()
+    assert "Smoothed" in app.status_text.get()
+    page.audio_edit(t, "declip")
+    app._drain_ui_queue()
+    assert "not clipped" in app.status_text.get()
+    page.audio_edit(t, "check")
+    app._drain_ui_queue()
+    assert "flattened" not in app.status_text.get()
+    page.p.tracks[0].pan = -0.5
+    page.flip_sides()
+    app._drain_ui_queue()
+    assert page.p.tracks[0].pan == 0.5 and "Flipped" in app.status_text.get()
+    page.p.tracks[0].pan = 0.0
+    page.flip_sides()
+    app._drain_ui_queue()
+    assert "nothing to flip" in app.status_text.get() or "Flipped" in app.status_text.get()
