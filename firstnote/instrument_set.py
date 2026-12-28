@@ -788,6 +788,19 @@ NEW = {
                   presets={"Short": dict(decay=4.0), "Long": dict(decay=1.0), "Warm": dict(spectrum=[1, .25, .08])}),
     "haze_pad": _voice("Synth pads", "Haze pad", 88, spectrum=[1, .25, .12, .05], floor=1.0, decay=0.0, attack=0.95, release=1.6, unison=[-14, 0, 14], vibrato=(0.4, 6, 0.5),
                   presets={"Slow": dict(attack=1.7), "Wide": dict(unison=[-24, -9, 9, 24]), "Still": dict(vibrato=None)}),
+    # ---- added in 0.61.0
+    "crwth": _voice("Strings", "Crwth", 110, spectrum="saw", floor=1.0, decay=0.0, attack=0.08, release=0.16, vibrato=(4.8, 9, 0.5), unison=[-4, 4], noise=0.04,
+                  presets={"Soft": dict(attack=0.16), "Plain": dict(vibrato=None), "Rough": dict(noise=0.08)}),
+    "gender": _voice("Mallets", "Gender", 12, spectrum=[1, 0.0, .08], decay=3.2, bright=0.2, floor=0.0, attack=0.003, release=0.5, vibrato=(7.0, 5, 0.0),
+                  presets={"Soft": dict(decay=2.0), "Long": dict(decay=5.0), "Plain": dict(vibrato=None)}),
+    "ebow_guitar": _voice("Guitars and plucked", "Ebow guitar", 29, spectrum=[1, .35, .2, .1], floor=1.0, decay=0.0, attack=0.5, release=0.6, vibrato=(5.2, 5, 0.9),
+                  presets={"Slow": dict(attack=0.9), "Plain": dict(vibrato=None), "Bright": dict(spectrum=[1, .6, .4, .2])}),
+    "warm_drone": _voice("Synth pads", "Warm drone", 89, spectrum=[1, .5, .3, .15], floor=1.0, decay=0.0, attack=1.2, release=1.8, unison=[-7, 0, 7],
+                  presets={"Slow": dict(attack=2.0), "Wide": dict(unison=[-16, -5, 5, 16]), "Soft": dict(spectrum=[1, .25, .1])}),
+    "chip_lead": _voice("Synth leads", "Chip lead", 80, spectrum="pulse", floor=1.0, decay=0.0, attack=0.003, release=0.05, vibrato=(6.5, 6, 0.3), pulse=0.25,
+                  presets={"Plain": dict(vibrato=None), "Thin": dict(pulse=0.12), "Wide": dict(pulse=0.5)}),
+    "slap_pop": _voice("Bass", "Pop bass", 37, spectrum=[1, .7, .45, .25, .12], decay=2.4, bright=0.7, floor=0.0, attack=0.003, release=0.08, noise=0.06, noise_decay=120,
+                  presets={"Soft": dict(bright=0.3), "Short": dict(decay=4.5), "Round": dict(spectrum=[1, .3, .1])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

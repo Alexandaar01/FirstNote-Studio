@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.61.0: slim side rail, recent messages, shortcuts list, Coral look
+
+The side rail can shrink to icons only (Ctrl+B), the last 30 messages from the bottom bar can be read again, a window lists the keyboard shortcuts (Ctrl+/), there is a new Coral look, a soft light in the icon's top left corner, 6 string, mallet, guitar, pad, lead and bass instruments and 60 presets (364 instruments, 3,021 presets). The accuracy check now has 121 kinds of change (5,719 of 5,808 found, none of 90 random melodies flagged).
+
 ## 0.60.0: bigger text, calm header, window remembered, Moss look
 
 Settings has a new Comfort card (Normal, Large and Extra large text, a calm header, a surprise look), Ctrl and plus or minus changes the text size anywhere, the window opens where and how big you left it, there is a new Moss look, a thin soft shadow along the icon's bottom edge, 6 world, string, keys, lead, bass and pad instruments and 60 presets (358 instruments, 2,961 presets). The accuracy check now has 118 kinds of change (5,575 of 5,664 found, none of 90 random melodies flagged). This starts the look-and-feel stage of the plan.

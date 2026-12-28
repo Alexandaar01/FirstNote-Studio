@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2687,3 +2687,40 @@ def test_window_place_is_remembered_safely_and_text_size_has_keys(app):
     app.step_text_size(-1)
     app._drain_ui_queue()
     assert app.prefs["text_size"] == "normal" and "as small as it goes" in app.status_text.get()
+
+
+def test_slim_rail_recent_messages_and_shortcuts(app):
+    app.show_page("settings")
+    app.root.update()
+    wide = app.sidebar.winfo_reqwidth()
+    assert wide >= 200
+    app.toggle_slim_rail()
+    app._drain_ui_queue()
+    app.root.update()
+    assert app.prefs["slim_rail"] is True and app.sidebar.winfo_reqwidth() < 100 and "icons only" in app.status_text.get()
+    for page in ("check", "write", "studio", "library", "history", "help", "settings"):          # every page works with the slim rail, and fits
+        app.show_page(page)
+        app.root.update()
+        assert app.main.winfo_reqwidth() <= app.scroll.winfo_width(), page
+        app.nav[page].paint()
+    app.toggle_slim_rail()
+    app.root.update()
+    assert app.prefs["slim_rail"] is False and app.sidebar.winfo_reqwidth() >= 200
+    app.set_status("First test message")
+    app.set_status("Second test message")
+    app.set_status("Second test message")                            # a repeat is not listed twice
+    app._drain_ui_queue()
+    assert app.status_log[-2:] == ["First test message", "Second test message"]
+    app.show_messages()
+    app.root.update()
+    text = app.messages_win.winfo_children()[0].winfo_children()[1].get("1.0", "end")
+    assert text.index("Second test message") < text.index("First test message")              # newest first
+    app.messages_win.destroy()
+    app.show_shortcuts()
+    app.root.update()
+    assert app.shortcut_win.winfo_exists()
+    app.shortcut_win.destroy()
+    for i in range(40):
+        app.set_status(f"message {i}")
+    app._drain_ui_queue()
+    assert len(app.status_log) == 30 and app.status_log[-1] == "message 39"
