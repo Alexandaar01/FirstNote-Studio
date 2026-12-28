@@ -37,6 +37,7 @@ def clean_geometry(text, screen_w, screen_h, min_w=1040, min_h=740):
     return f"{w}x{h}+{x}+{y}"
 
 
+DENSITIES = {"snug": ((12, 3), 8), "normal": ((16, 8), 14), "roomy": ((16, 14), 22)}      # (card padding across and down, space between cards)
 TEXT_SIZES = {"normal": 1.0, "large": 1.12, "xlarge": 1.25}                  # how much bigger the writing gets (Settings > Comfort)
 FONT_SIZES = dict(f_title=21, f_h2=16, f_body=12, f_small=11, f_caption=10, f_button=12, f_lcd=15, f_mono=13)
 
@@ -134,6 +135,9 @@ THEMES = {
     "coral": dict(bg="#fbf1ec", card="#fffaf7", card2="#f6e6de", text="#2b1b17", muted="#8a6a60",           # a soft light look: warm cream with coral and teal
                   accent="#e0553f", accent2="#1f9a96", line="#ecd4c9", entry="#fdf6f2", rail="#f8ebe4",
                   good="#3b9a63", warn="#c2830a", bad="#cc3347", key_white="#ffffff", key_black="#3a2420"),
+    "ink": dict(bg="#0d0f14", card="#151922", card2="#1d222d", text="#e6e9f0", muted="#8890a0",           # near-black ink with a single electric blue accent
+                accent="#4d8dff", accent2="#9fb8ff", line="#252b38", entry="#090b0f", rail="#10131a",
+                good="#5fd39a", warn="#f0c35a", bad="#ff7a88", key_white="#e6e9f0", key_black="#10131a"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -231,11 +235,25 @@ class FlatButton(tk.Canvas):
         self.app, self.kind, self.command, self.text, self.state, self.glyph = app, kind, command, text, "normal", glyph
         font = app.f_button
         super().__init__(parent, width=font.measure(text) + 32 + (16 if glyph else 0), height=font.metrics("linespace") + 14,
-                         highlightthickness=0, bd=0, bg=parent["bg"], cursor="hand2")
+                         highlightthickness=0, bd=0, bg=parent["bg"], cursor="hand2", takefocus=1)
+        self.focused = False
         self.bind("<Button-1>", lambda e: self.state == "normal" and self.command())
         self.bind("<Enter>", lambda e: self.paint(hover=True))
         self.bind("<Leave>", lambda e: self.paint())
+        self.bind("<FocusIn>", lambda e: self._focus(True))               # Tab reaches the button; Enter or Space presses it
+        self.bind("<FocusOut>", lambda e: self._focus(False))
+        for key in ("<Return>", "<space>"):
+            self.bind(key, self._press_key)
         self.paint()
+
+    def _focus(self, on):
+        self.focused = on
+        self.paint()
+
+    def _press_key(self, e):
+        if self.state == "normal":
+            self.command()
+        return "break"
 
     def paint(self, hover=False):
         c = self.app.c
@@ -255,7 +273,7 @@ class FlatButton(tk.Canvas):
         else:
             fill, fg = (mix(c["card2"], c["accent"], 0.14) if hover else c["card2"]), c["text"]
             edge = c["accent"] if hover else c["line"]
-        rounded(self, 1, 1, w - 1, h - 1, 7, fill=fill, outline=edge)
+        rounded(self, 1, 1, w - 1, h - 1, 7, fill=fill, outline=c["accent2"] if self.focused else edge, width=3 if self.focused else 1)      # a thick ring shows where the keyboard is
         if self.glyph:                                      # a small drawn symbol before the words (play triangle, stop square, record dot)
             gx, gy = 16, h / 2
             if self.glyph == "play":
@@ -316,6 +334,50 @@ def draw_glyph(cv, name, cx, cy, s, colour, width=2):
             cv.create_line(cx + math.cos(ang) * s * 0.7, cy + math.sin(ang) * s * 0.7, cx + math.cos(ang) * s, cy + math.sin(ang) * s, **k)
 
 
+class Tip:
+    """A small label that appears beside a widget after the pointer rests on it for a moment (used for the icons of the slim side rail)."""
+
+    def __init__(self, widget, app, text_fn, delay=500):
+        self.widget, self.app, self.text_fn, self.delay, self.job, self.win = widget, app, text_fn, delay, None, None
+        widget.bind("<Enter>", self._enter, add="+")
+        widget.bind("<Leave>", self.hide, add="+")
+        widget.bind("<Button-1>", self.hide, add="+")
+
+    def _enter(self, _e=None):
+        self.hide()
+        if self.text_fn():
+            self.job = self.widget.after(self.delay, self.show)
+
+    def show(self):
+        self.job = None
+        text = self.text_fn()
+        if not text:
+            return
+        c = self.app.c
+        try:
+            win = self.win = tk.Toplevel(self.widget)
+            win.wm_overrideredirect(True)
+            win.configure(bg=c["line"])
+            tk.Label(win, text=text, font=self.app.f_small, bg=c["card2"], fg=c["text"], padx=8, pady=3).pack(padx=1, pady=1)
+            win.wm_geometry(f"+{self.widget.winfo_rootx() + self.widget.winfo_width() + 6}+{self.widget.winfo_rooty() + 8}")
+        except tk.TclError:
+            self.win = None
+
+    def hide(self, _e=None):
+        if self.job is not None:
+            try:
+                self.widget.after_cancel(self.job)
+            except (tk.TclError, ValueError):
+                pass
+            self.job = None
+        if self.win is not None:
+            try:
+                self.win.destroy()
+            except tk.TclError:
+                pass
+            self.win = None
+
+
 class NavItem(tk.Canvas):
     """One entry of the side rail: an icon and a name, with an accent bar when it is the open page."""
 
@@ -327,6 +389,7 @@ class NavItem(tk.Canvas):
         self.bind("<Enter>", lambda e: self._set(hover=True))
         self.bind("<Leave>", lambda e: self._set(hover=False))
         self.bind("<Configure>", lambda e: self.paint())
+        self.tip = Tip(self, app, lambda: self.label if app.prefs.get("slim_rail") else "")        # in the slim rail the name shows when you rest on the icon
 
     def _set(self, hover=None, on=None):
         if hover is not None:
@@ -651,7 +714,8 @@ class App:
         """A rounded card. Returns the frame inside it; put your widgets there."""
         c = self.c
         outer = tk.Canvas(parent, bg=parent["bg"], highlightthickness=0, bd=0, height=40)
-        inner = tk.Frame(outer, bg=c["card"], padx=16, pady=8)
+        snug, gap = DENSITIES.get(self.prefs.get("density"), DENSITIES["normal"])
+        inner = tk.Frame(outer, bg=c["card"], padx=snug[0], pady=snug[1])
         pad = 8
         win = outer.create_window(pad, pad, window=inner, anchor="nw")
 
@@ -667,7 +731,7 @@ class App:
 
         outer.bind("<Configure>", redraw)
         inner.bind("<Configure>", redraw)
-        opts = dict(fill="x", pady=(0, 14))
+        opts = dict(fill="x", pady=(0, gap))
         opts.update(pack)
         outer.pack(**opts)
         return inner
@@ -1615,7 +1679,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("Ink", "ink"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))
@@ -1655,6 +1719,10 @@ class App:
         tk.Checkbutton(comfort, text="Keep the header still (no moving wave)", variable=self.calm_var, command=self.toggle_calm_header,
                        font=self.f_small, bg=c["card"], fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
                        activeforeground=c["text"], highlightthickness=0).pack(anchor="w", pady=(8, 0))
+        self.label(comfort, "How much room the cards have", "small").pack(anchor="w", pady=(10, 4))
+        self.density_choice = tk.StringVar(value=self.prefs.get("density", "normal") if self.prefs.get("density") in DENSITIES else "normal")
+        self.segment(comfort, [("snug", "Snug"), ("normal", "Normal"), ("roomy", "Roomy")],
+                     self.density_choice, lambda *_: self.set_density(self.density_choice.get())).pack(anchor="w")
         crow = tk.Frame(comfort, bg=c["card"])
         crow.pack(anchor="w", pady=(8, 0))
         FlatButton(crow, "Surprise me with a look", self.surprise_look, self, kind="secondary").pack(side="left")
@@ -2047,6 +2115,15 @@ class App:
             secs = 45
         return max(0, secs) * 1000
 
+    def set_density(self, name):
+        from . import settings
+        self.prefs["density"] = name if name in DENSITIES else "normal"
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass
+        self.build()
+
     def rail_width(self):
         """How wide the side rail is: icons only when it is slim, else wide enough for the names at the chosen text size."""
         if self.prefs.get("slim_rail"):
@@ -2325,7 +2402,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 364 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 370 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",

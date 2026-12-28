@@ -9,6 +9,7 @@ import os
 DEFAULTS = {
     "text_size": "normal",             # how big the writing is: "normal", "large" or "xlarge"
     "window": "",                      # the window's size and place when you last closed it, like "1200x800+40+30"
+    "density": "normal",               # how much room there is between and inside the cards: "snug", "normal" or "roomy"
     "slim_rail": False,                # True shrinks the side rail to icons only
     "calm_header": False,              # True keeps the wave in the header still
     "wav_loudness": "peak",            # saving a song as WAV: "peak" (just under full scale), "streaming" (about -14 dB average) or "loud" (about -9 dB)
