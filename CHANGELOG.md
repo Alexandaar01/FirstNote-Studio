@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.63.0: a bold new design
+
+The whole app has a new design: a colour wash across the top bar, coloured card edges with soft shadows, raised buttons, a banner at the top of every main page, a side rail grouped by what you do, a tip on the Check page, Ctrl+T to switch between dark and light, a new Neon look and a ribbon of sound-wave light behind the icon's mark. 6 new instruments and 60 presets (376 instruments, 3,141 presets). The accuracy check now has 127 kinds of change (6,001 of 6,096 found, none of 90 random melodies flagged).
+
 ## 0.62.0: keyboard buttons, rail names, card spacing, Ink look
 
 Every button can be reached with Tab and pressed with Enter or Space, the slim side rail shows an icon's name when you rest on it, Settings has a Snug, Normal or Roomy choice for card spacing, there is a new Ink look, a gently domed middle on the icon, 6 woodwind, string, keys, lead, bass and pad instruments and 60 presets (370 instruments, 3,081 presets). The accuracy check now has 124 kinds of change (5,860 of 5,952 found, none of 90 random melodies flagged).

@@ -138,6 +138,9 @@ THEMES = {
     "ink": dict(bg="#0d0f14", card="#151922", card2="#1d222d", text="#e6e9f0", muted="#8890a0",           # near-black ink with a single electric blue accent
                 accent="#4d8dff", accent2="#9fb8ff", line="#252b38", entry="#090b0f", rail="#10131a",
                 good="#5fd39a", warn="#f0c35a", bad="#ff7a88", key_white="#e6e9f0", key_black="#10131a"),
+    "neon": dict(bg="#0c0714", card="#150d22", card2="#1f1430", text="#f1e9ff", muted="#9a88b8",           # a night club: deep violet-black with hot pink and cyan
+                 accent="#ff4fd8", accent2="#35e0ff", line="#2d1d47", entry="#08040f", rail="#10091b",
+                 good="#47e8a8", warn="#ffd25a", bad="#ff6b86", key_white="#f1e9ff", key_black="#10091b"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -226,6 +229,17 @@ def mix(a, b, t):
     return "#%02x%02x%02x" % tuple(int(ca[i] + (cb[i] - ca[i]) * t) for i in range(3))
 
 
+def gradient(cv, x0, y0, x1, y1, c1, c2, steps=28, vertical=False, **kw):
+    """A smooth blend from colour c1 to colour c2 across a rectangle, drawn as a few bands (cheap, and the same on every system)."""
+    n = max(2, min(steps, int((y1 - y0) if vertical else (x1 - x0))))
+    for i in range(n):
+        col = mix(c1, c2, i / (n - 1))
+        if vertical:
+            cv.create_rectangle(x0, y0 + (y1 - y0) * i / n, x1, y0 + (y1 - y0) * (i + 1) / n + 1, fill=col, outline="", **kw)
+        else:
+            cv.create_rectangle(x0 + (x1 - x0) * i / n, y0, x0 + (x1 - x0) * (i + 1) / n + 1, y1, fill=col, outline="", **kw)
+
+
 class FlatButton(tk.Canvas):
     """A button that looks the same on Mac, Windows and Linux, and lights up under the mouse.
 
@@ -273,7 +287,10 @@ class FlatButton(tk.Canvas):
         else:
             fill, fg = (mix(c["card2"], c["accent"], 0.14) if hover else c["card2"]), c["text"]
             edge = c["accent"] if hover else c["line"]
-        rounded(self, 1, 1, w - 1, h - 1, 7, fill=fill, outline=c["accent2"] if self.focused else edge, width=3 if self.focused else 1)      # a thick ring shows where the keyboard is
+        rounded(self, 1, 1, w - 1, h - 1, 10, fill=fill, outline=c["accent2"] if self.focused else edge, width=3 if self.focused else 1)      # a thick ring shows where the keyboard is
+        if self.state == "normal":                          # a bevel: a light line along the top and a dark one along the bottom, so buttons look raised
+            self.create_line(10, 2, w - 10, 2, fill=mix(fill, "#ffffff", 0.22 if self.kind == "primary" else 0.10))
+            self.create_line(10, h - 3, w - 10, h - 3, fill=mix(fill, "#000000", 0.20 if self.kind == "primary" else 0.06))
         if self.glyph:                                      # a small drawn symbol before the words (play triangle, stop square, record dot)
             gx, gy = 16, h / 2
             if self.glyph == "play":
@@ -404,9 +421,10 @@ class NavItem(tk.Canvas):
         w = max(self.winfo_width(), 2)
         colour = c["text"] if self.on else (c["text"] if self.hover else c["muted"])
         if self.on or self.hover:
-            rounded(self, 2, 2, w - 2, 38, 8, fill=mix(c["rail"], c["accent"], 0.16) if self.on else c["card2"], outline="")
+            rounded(self, 2, 2, w - 2, 38, 12, fill=mix(c["rail"], c["accent"], 0.20) if self.on else c["card2"],
+                    outline=mix(c["rail"], c["accent"], 0.45) if self.on else "")
         if self.on:
-            self.create_rectangle(0, 10, 3, 30, fill=c["accent"], outline="")
+            rounded(self, 0, 9, 5, 31, 2, fill=c["accent"], outline="")
         draw_glyph(self, self.key, 24, 20, 8, c["accent"] if self.on else colour)
         if not self.app.prefs.get("slim_rail"):
             self.create_text(46, 20, text=self.label, anchor="w", fill=colour, font=self.app.f_body)
@@ -532,9 +550,14 @@ class App:
         self.rail_line.pack(side="left", fill="y")
         self.nav, self.nav_strip = {}, {}
         tk.Frame(self.sidebar, bg=c["rail"], height=14).pack()
+        captions = {"check": "CHECK", "write": "CREATE", "learn": "LEARN", "library": "YOUR THINGS", "help": "THE APP"}
         for key, label in [("check", "Check a song"), ("write", "Write notes"),
                            ("studio", "FirstNote Studio"), ("record", "Record"), ("learn", "Learn"), ("library", "Song library"), ("history", "History"),
                            ("help", "Help"), ("settings", "Settings")]:
+            if key in captions and not self.prefs.get("slim_rail"):             # small group names between the pages (they go away in the slim rail)
+                tk.Label(self.sidebar, text=captions[key], anchor="w", font=self.f_caption, bg=c["rail"], fg=mix(c["muted"], c["rail"], 0.35)).pack(fill="x", padx=18, pady=(8, 1))
+            elif key in captions:
+                tk.Frame(self.sidebar, bg=c["line"], height=1).pack(fill="x", padx=14, pady=(7, 5))
             item = NavItem(self.sidebar, self, key, label, self.show_page)
             item.pack(fill="x", padx=10, pady=1)
             self.nav[key] = item
@@ -566,6 +589,9 @@ class App:
 
         status = tk.Frame(self.root, bg=c["card"])
         status.pack(fill="x", side="bottom")
+        hair = tk.Canvas(status, height=2, bg=c["card"], highlightthickness=0, bd=0)
+        hair.pack(fill="x", side="top")
+        hair.bind("<Configure>", lambda e, cv=hair: (cv.delete("all"), gradient(cv, 0, 0, e.width, 2, mix(c["card"], c["accent"], 0.5), mix(c["card"], c["accent2"], 0.5), steps=40)))
         bar = tk.Label(status, textvariable=self.status_text, anchor="w", font=self.f_small, cursor="hand2",
                        bg=c["card"], fg=c["muted"], padx=16, pady=6)
         bar.pack(side="left", fill="x", expand=True)
@@ -648,6 +674,8 @@ class App:
         cv.delete("all")
         cv.configure(bg=c["bg"])
         w, h = max(cv.winfo_width(), 2), HEADER_H
+        gradient(cv, 0, 0, w * 0.55, h, mix(c["bg"], c["accent"], 0.22), c["bg"], steps=36)                 # a soft wash of the first accent colour on the left...
+        gradient(cv, w * 0.55, 0, w, h, c["bg"], mix(c["bg"], c["accent2"], 0.18), steps=30)                # ...fading to the second accent on the right
         if getattr(self, "header_icon", None):
             cv.create_image(20, 8, image=self.header_icon, anchor="nw")
             left = 20 + self.LOGO_SIZE + 12
@@ -665,9 +693,7 @@ class App:
         chip = f"v{__version__}"
         rounded(cv, x, 15, x + self.f_small.measure(chip) + 18, 35, 10, fill=c["card"], outline=c["line"])
         cv.create_text(x + 9, 25, text=chip, anchor="w", fill=c["muted"], font=self.f_small)
-        for i in range(w):                                           # a thin line of colour under the bar
-            if i % 4 == 0:
-                cv.create_rectangle(i, h - 2, i + 4, h - 1, fill=mix(c["accent"], c["accent2"], i / w), outline="")
+        gradient(cv, 0, h - 3, w, h - 1, c["accent"], c["accent2"], steps=60)                              # a line of colour under the bar
         cv.create_rectangle(0, h - 1, w, h, fill=c["line"], outline="")
         if self.rec_active:  # impossible to miss: a red banner whenever the microphone is open
             cv.create_rectangle(0, 0, w, h - 2, fill="#d6283b", outline="")
@@ -723,10 +749,11 @@ class App:
             w = max(outer.winfo_width(), 2)
             h = inner.winfo_reqheight() + 2 * pad
             outer.delete("bg")
-            rounded(outer, 1, 1, w - 1, h - 1, 10, fill=c["card"], outline=c["line"], tags="bg")
-            outer.create_line(12, 2, w - 12, 2, fill=mix(c["card"], c["text"], 0.07), tags="bg")      # a faint top edge, for depth
+            rounded(outer, 3, 4, w - 1, h, 14, fill=mix(c["bg"], "#000000", 0.30), outline="", tags="bg")          # a soft shadow below and to the right
+            rounded(outer, 1, 1, w - 3, h - 3, 14, fill=c["card"], outline=c["line"], tags="bg")
+            gradient(outer, 18, 1, max(20, w - 20), 3, mix(c["card"], c["accent"], 0.55), mix(c["card"], c["accent2"], 0.55), steps=24, tags="bg")      # a thin colour edge along the top
             outer.tag_lower("bg")
-            outer.itemconfig(win, width=max(w - 2 * pad, 2))
+            outer.itemconfig(win, width=max(w - 2 * pad - 2, 2))
             outer.configure(height=h, width=inner.winfo_reqwidth() + 2 * pad)   # so the page knows how wide it needs to be
 
         outer.bind("<Configure>", redraw)
@@ -873,7 +900,34 @@ class App:
         for w in self.main.winfo_children():
             w.destroy()
         self.scroll.yview_moveto(0)
+        if key in self.HERO:
+            self.hero(key)
         getattr(self, f"page_{key}")()
+
+    HERO = {"check": ("Check a song", "Find out whether your melody sounds like someone else's, before you release it."),
+            "write": ("Write notes", "Type a melody, chords and a beat, hear it, and save it to the Studio."),
+            "learn": ("Learn", "Train your ear and learn the basics of music in short, friendly drills."),
+            "library": ("Song library", "The open and public-domain songs your checks are compared against."),
+            "history": ("History", "Your earlier checks, kept on this computer only."),
+            "help": ("Help", "Answers, shortcuts and what to do if something goes wrong."),
+            "settings": ("Settings", "Make FirstNote Studio look and behave the way you like.")}
+
+    def hero(self, key):
+        """A wide banner at the top of a page: the page's name, one friendly line about it, and its icon drawn big."""
+        c = self.c
+        title, line = self.HERO[key]
+        cv = tk.Canvas(self.main, height=88, bg=c["bg"], highlightthickness=0, bd=0)
+        cv.pack(fill="x", pady=(0, 14))
+
+        def draw(_e=None):
+            cv.delete("all")
+            w = max(cv.winfo_width(), 2)
+            rounded(cv, 1, 1, w - 3, 85, 16, fill=mix(c["bg"], c["accent"], 0.10), outline=mix(c["line"], c["accent"], 0.25))
+            gradient(cv, 18, 85 - 3, max(20, w - 20), 85 - 1, c["accent"], c["accent2"], steps=40)
+            draw_glyph(cv, key, w - 62, 43, 26, mix(c["bg"], c["accent2"], 0.55), width=4)
+            cv.create_text(26, 34, text=title, anchor="w", fill=c["text"], font=self.f_title)
+            cv.create_text(27, 62, text=line, anchor="w", fill=c["muted"], font=self.f_small, width=max(100, w - 160))
+        cv.bind("<Configure>", draw)
 
     # ---------- page: check ----------
 
@@ -898,6 +952,17 @@ class App:
                                 cursor="hand2", anchor="w")
                 link.pack(anchor="w")
                 link.bind("<Button-1>", lambda e, f=f: self.start_check(f))
+
+        from . import tips
+        self.tip_step = getattr(self, "tip_step", 0)
+        tipbox = self.card(self.main)
+        trow = tk.Frame(tipbox, bg=self.c["card"])
+        trow.pack(fill="x")
+        self.label(trow, "TIP", "small", bg=self.c["card"]).pack(side="left", padx=(0, 10))
+        self.tip_label = self.label(trow, tips.tip_for(time.time() // 86400, self.tip_step), "small", wraplength=560)
+        self.tip_label.configure(fg=self.c["text"])
+        self.tip_label.pack(side="left", fill="x", expand=True)
+        FlatButton(trow, "Next tip", self.next_tip, self, kind="ghost").pack(side="right")
 
         self.results = self.card(self.main, expand=True)
         self.label(self.results, "Results will appear here.", "small").pack(anchor="w")
@@ -1679,7 +1744,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("Ink", "ink"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("Ink", "ink"), ("Neon", "neon"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))
@@ -2051,6 +2116,7 @@ class App:
         mod = "Command" if sys.platform == "darwin" else "Control"
         self.root.bind(f"<{mod}-o>", lambda e: self.pick_and_check())
         self.root.bind(f"<{mod}-b>", lambda e: self.toggle_slim_rail())
+        self.root.bind(f"<{mod}-t>", lambda e: self.flip_light_dark())
         self.root.bind(f"<{mod}-slash>", lambda e: self.show_shortcuts())
         for key in ("plus", "equal"):
             self.root.bind(f"<{mod}-{key}>", lambda e: self.step_text_size(+1))
@@ -2124,6 +2190,23 @@ class App:
             pass
         self.build()
 
+    def next_tip(self):
+        from . import tips
+        self.tip_step += 1
+        self.tip_label.config(text=tips.tip_for(time.time() // 86400, self.tip_step))
+
+    def flip_light_dark(self):
+        """Ctrl+T: switch between a dark look and a light look (it remembers the one you came from)."""
+        now = self.prefs.get("theme", "dark")
+        light = {"light", "sand", "rose", "mint", "sky", "peach", "lavender", "copper", "linen", "tide", "dawn", "honey", "opal", "glacier", "coral", "sage", "slate"}
+        if now in light:
+            self.prefs["light_look"] = now
+            self.set_theme(self.prefs.get("dark_look") or "dark")
+        else:
+            self.prefs["dark_look"] = now
+            self.set_theme(self.prefs.get("light_look") or "light")
+        self.set_status(f"Switched to the {self.prefs['theme'].capitalize()} look (Ctrl+T switches back).")
+
     def rail_width(self):
         """How wide the side rail is: icons only when it is slim, else wide enough for the names at the chosen text size."""
         if self.prefs.get("slim_rail"):
@@ -2142,7 +2225,7 @@ class App:
 
     SHORTCUT_LIST = [
         ("Everywhere", [("Ctrl+O (Cmd+O)", "Open a file to check"), ("Ctrl+1 to 9", "Go to a page (Check, Write, Studio, Record, Learn, Library, History, Help, Settings)"),
-                        ("Ctrl+plus / Ctrl+minus", "Bigger or smaller text"), ("Ctrl+B (Cmd+B)", "Slim or wide side rail"), ("Ctrl+/ (Cmd+/)", "This list of shortcuts"),
+                        ("Ctrl+plus / Ctrl+minus", "Bigger or smaller text"), ("Ctrl+B (Cmd+B)", "Slim or wide side rail"), ("Ctrl+T (Cmd+T)", "Switch between a dark and a light look"), ("Ctrl+/ (Cmd+/)", "This list of shortcuts"),
                         ("Esc", "Leave the box you are typing in")]),
         ("In FirstNote Studio", [("Space", "Play or stop"), ("Ctrl+Z / Ctrl+Shift+Z", "Undo / redo"), ("T", "Tap the tempo"), ("Shift+arrows", "Move the selected notes by octave or beat"),
                                  ("Shift+drag", "Pick notes with a box"), ("Right-click", "A menu for the track, note or empty space under the pointer")]),
@@ -2402,7 +2485,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 370 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 376 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",
