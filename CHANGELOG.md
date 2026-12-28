@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.60.0: bigger text, calm header, window remembered, Moss look
+
+Settings has a new Comfort card (Normal, Large and Extra large text, a calm header, a surprise look), Ctrl and plus or minus changes the text size anywhere, the window opens where and how big you left it, there is a new Moss look, a thin soft shadow along the icon's bottom edge, 6 world, string, keys, lead, bass and pad instruments and 60 presets (358 instruments, 2,961 presets). The accuracy check now has 118 kinds of change (5,575 of 5,664 found, none of 90 random melodies flagged). This starts the look-and-feel stage of the plan.
+
 ## 0.59.0: make room in a crowded mix, save the mix report, Glacier look
 
 A crowded mix can be tidied with one button (Make room), the mix report can be saved as a text file, a list of effect names can be matched to FirstNote's nearest effects, there is a new Glacier look, a faint reflected light on the icon's right side, 6 woodwind, guitar, mallet, lead, bass and pad instruments and 60 presets (352 instruments, 2,901 presets). The accuracy check now has 115 kinds of change (5,434 of 5,520 found, none of 90 random melodies flagged). This finishes the mixing and mastering stage of the plan.

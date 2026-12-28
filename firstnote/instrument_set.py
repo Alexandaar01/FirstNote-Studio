@@ -775,6 +775,19 @@ NEW = {
                   presets={"Long": dict(decay=0.9), "Short": dict(decay=3.4), "Round": dict(spectrum=[1, .02, .1])}),
     "mist_pad": _voice("Synth pads", "Mist pad", 95, spectrum=[1, .15, .08], floor=1.0, decay=0.0, attack=1.1, release=1.8, unison=[-12, 0, 12], breath=0.04,
                   presets={"Slow": dict(attack=1.8), "Wide": dict(unison=[-22, -8, 8, 22]), "Soft": dict(breath=0.01)}),
+    # ---- added in 0.60.0
+    "sheng": _voice("World", "Sheng", 21, spectrum=[1, .6, .4, .25, .12], floor=1.0, decay=0.0, attack=0.05, release=0.12, noise=0.03, vibrato=(5.0, 3, 0.4),
+                  presets={"Soft": dict(spectrum=[1, .35, .15]), "Bright": dict(spectrum=[1, .8, .6, .4, .2]), "Plain": dict(vibrato=None)}),
+    "viola_pizz": _string("Strings", "Viola pizzicato", 45, 1.1, 0.25, "wood", pick=0.1,
+                  presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.05), "Long": dict(ring=2.0)}),
+    "dream_keys": _voice("Keys", "Dream keys", 4, spectrum=[1, .3, .1], stretch=0.0002, decay=2.0, bright=0.25, floor=0.0, attack=0.01, release=0.8, unison=[-5, 5],
+                  presets={"Long": dict(decay=3.5), "Bright": dict(bright=0.6), "Dry": dict(unison=None, release=0.3)}),
+    "pulse_stab": _voice("Synth leads", "Pulse stab", 80, spectrum="square", decay=7.0, floor=0.1, attack=0.002, release=0.07, bright=0.6,
+                  presets={"Long": dict(decay=3.0), "Soft": dict(bright=0.25), "Hard": dict(bright=1.0)}),
+    "upright_pick": _voice("Bass", "Upright bass (picked)", 32, spectrum=[1, .45, .2, .08], decay=2.2, bright=0.5, floor=0.0, attack=0.004, release=0.1, noise=0.05, noise_decay=100,
+                  presets={"Short": dict(decay=4.0), "Long": dict(decay=1.0), "Warm": dict(spectrum=[1, .25, .08])}),
+    "haze_pad": _voice("Synth pads", "Haze pad", 88, spectrum=[1, .25, .12, .05], floor=1.0, decay=0.0, attack=0.95, release=1.6, unison=[-14, 0, 14], vibrato=(0.4, 6, 0.5),
+                  presets={"Slow": dict(attack=1.7), "Wide": dict(unison=[-24, -9, 9, 24]), "Still": dict(vibrato=None)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

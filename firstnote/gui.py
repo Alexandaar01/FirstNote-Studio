@@ -23,6 +23,23 @@ from tkinter import font as tkfont
 from . import __version__
 from .library import data_dir
 
+def clean_geometry(text, screen_w, screen_h, min_w=1040, min_h=740):
+    """A window size and place remembered from last time ("1200x800+40+30"), made safe: never smaller than the smallest window, never bigger than
+    the screen, and moved back on screen if it was left on a screen that is gone. None when the text is not a size and place."""
+    import re
+    m = re.fullmatch(r"(\d{3,5})x(\d{3,5})([+-]\d{1,5})([+-]\d{1,5})", str(text or "").strip())
+    if not m:
+        return None
+    w = max(min_w, min(int(m.group(1)), screen_w))
+    h = max(min_h, min(int(m.group(2)), screen_h))
+    x = max(0, min(int(m.group(3)), screen_w - w))
+    y = max(0, min(int(m.group(4)), screen_h - h))
+    return f"{w}x{h}+{x}+{y}"
+
+
+TEXT_SIZES = {"normal": 1.0, "large": 1.12, "xlarge": 1.25}                  # how much bigger the writing gets (Settings > Comfort)
+FONT_SIZES = dict(f_title=21, f_h2=16, f_body=12, f_small=11, f_caption=10, f_button=12, f_lcd=15, f_mono=13)
+
 THEMES = {
     "dark": dict(bg="#07080b", card="#0f1116", card2="#171a22", text="#e8ebf2", muted="#7b8396",
                  accent="#2ee6a8", accent2="#5b8cff", line="#222632", entry="#0a0b0f", rail="#0b0c10",
@@ -111,6 +128,9 @@ THEMES = {
     "glacier": dict(bg="#e6eef4", card="#f8fbfd", card2="#edf3f8", text="#142331", muted="#587084",           # a clean icy light look: pale blues with a deep sea-blue accent
                     accent="#1b6fb5", accent2="#2fa3a0", line="#cddae5", entry="#f1f6fa", rail="#eef4f8",
                     good="#2c9462", warn="#b17c00", bad="#d1384b", key_white="#ffffff", key_black="#1f3042"),
+    "moss": dict(bg="#141711", card="#1d211a", card2="#272c22", text="#e9eddc", muted="#9aa389",           # a deep forest floor: dark olive with lime and amber
+                 accent="#b6d94c", accent2="#e3b252", line="#31372a", entry="#10130d", rail="#191d15",
+                 good="#9bd86a", warn="#f0c35a", bad="#f0806b", key_white="#e9eddc", key_black="#191d15"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -392,7 +412,7 @@ class App:
         self.studio = None
         root.title(f"FirstNote Studio {__version__}")
         set_window_icon(root, *settings.palette_colors(self.prefs))
-        root.geometry("1060x760")
+        root.geometry(clean_geometry(self.prefs.get("window"), root.winfo_screenwidth(), root.winfo_screenheight()) or "1060x760")
         root.minsize(1040, 740)
         root.protocol("WM_DELETE_WINDOW", self.quit)
 
@@ -405,6 +425,8 @@ class App:
         self.f_button = tkfont.Font(family=base, size=12, weight="bold")
         self.f_lcd = tkfont.Font(family="Menlo" if sys.platform == "darwin" else "Consolas" if os.name == "nt" else "DejaVu Sans Mono", size=15, weight="bold")
         self.f_mono = tkfont.Font(family="Menlo" if sys.platform == "darwin" else "Consolas" if os.name == "nt" else "DejaVu Sans Mono", size=13)
+
+        self.apply_text_size()
 
         self.query = tk.StringVar()
         self.status_text = tk.StringVar(value="Ready. Your music stays on this computer.")
@@ -604,7 +626,7 @@ class App:
     def _animate(self):
         """Move the header wave a little, about 15 times a second, and pulse the progress bar while work is running."""
         try:
-            if not self.rec_active:                           # keep the recording banner perfectly still
+            if not self.rec_active and not self.prefs.get("calm_header"):                # keep the recording banner (or a calm header) perfectly still
                 self.wave_phase += 0.18
                 self.draw_wave()
             self._pulse_progress()
@@ -1013,6 +1035,28 @@ class App:
                     pass
         self.root.after(250, check)
 
+    def remember_window(self):
+        """Keep the window's size and place for next time (not while it is maximised or minimised, which would save odd numbers)."""
+        from . import settings
+        try:
+            if self.root.state() != "normal":
+                return
+            self.prefs["window"] = f"{self.root.winfo_width()}x{self.root.winfo_height()}+{max(0, self.root.winfo_x())}+{max(0, self.root.winfo_y())}"
+            settings.save(self.prefs)
+        except (tk.TclError, OSError):
+            pass
+
+    def step_text_size(self, direction):
+        """Ctrl and plus / Ctrl and minus: one step bigger or smaller writing."""
+        order = list(TEXT_SIZES)
+        now = order.index(self.prefs.get("text_size")) if self.prefs.get("text_size") in order else 0
+        new = max(0, min(len(order) - 1, now + direction))
+        if new == now:
+            self.set_status("The writing is already as " + ("big" if direction > 0 else "small") + " as it goes.")
+            return
+        self.set_text_size(order[new])
+        self.set_status(f"Text size: {order[new]}. (Ctrl and plus or minus changes it; Settings has the same choice.)")
+
     def quit_quietly(self):
         """Close without asking. A song with unsaved changes is kept in a 'recovered song' file in the data folder."""
         try:
@@ -1022,6 +1066,7 @@ class App:
                 studio.save_project(self.project, os.path.join(data_dir(), "recovered-song.firstnote"))
         except Exception as e:
             log_problem(f"could not keep the unsaved song: {e}")
+        self.remember_window()
         try:
             if self.studio is not None:
                 self.studio.stop()
@@ -1037,6 +1082,7 @@ class App:
             pass
         if self.studio is not None and self.project is not None and not self.studio.ok_to_leave("close FirstNote Studio"):
             return
+        self.remember_window()
         if self.studio is not None:
             self.studio.stop()
         self.close_recorder()
@@ -1562,7 +1608,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))
@@ -1590,6 +1636,19 @@ class App:
         self.label(search, "Web search", "body").pack(anchor="w")
         self.label(search, "Choose one or more search engines and the browser that opens them.", "small", wraplength=640).pack(anchor="w", pady=(2, 8))
         FlatButton(search, "Search engines...", self.search_settings, self, kind="secondary").pack(anchor="w")
+
+        comfort = self.card(self.main)
+        self.label(comfort, "Comfort", "body").pack(anchor="w")
+        self.label(comfort, "Bigger writing is easier to read; on a small screen the largest size may need a bigger window. "
+                            "A calm header keeps the wave at the top still.", "small", wraplength=640).pack(anchor="w", pady=(2, 8))
+        self.text_choice = tk.StringVar(value=self.prefs.get("text_size", "normal") if self.prefs.get("text_size") in TEXT_SIZES else "normal")
+        self.segment(comfort, [("normal", "Normal text"), ("large", "Large text"), ("xlarge", "Extra large text")],
+                     self.text_choice, lambda *_: self.set_text_size(self.text_choice.get())).pack(anchor="w")
+        self.calm_var = tk.BooleanVar(value=bool(self.prefs.get("calm_header")))
+        tk.Checkbutton(comfort, text="Keep the header still (no moving wave)", variable=self.calm_var, command=self.toggle_calm_header,
+                       font=self.f_small, bg=c["card"], fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
+                       activeforeground=c["text"], highlightthickness=0).pack(anchor="w", pady=(8, 0))
+        FlatButton(comfort, "Surprise me with a look", self.surprise_look, self, kind="secondary").pack(anchor="w", pady=(8, 0))
 
         saving = self.card(self.main)
         self.label(saving, "Saving", "body").pack(anchor="w")
@@ -1906,6 +1965,9 @@ class App:
         """Ctrl (Cmd on a Mac) + O opens a file, 1-4 switch pages, Enter checks the melody you are writing."""
         mod = "Command" if sys.platform == "darwin" else "Control"
         self.root.bind(f"<{mod}-o>", lambda e: self.pick_and_check())
+        for key in ("plus", "equal"):
+            self.root.bind(f"<{mod}-{key}>", lambda e: self.step_text_size(+1))
+        self.root.bind(f"<{mod}-minus>", lambda e: self.step_text_size(-1))
         for n, page in enumerate(("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"), 1):
             self.root.bind(f"<{mod}-Key-{n}>", lambda e, k=page: self.show_page(k))
         self.root.bind(f"<{mod}-Return>", lambda e: self.page_name == "write" and self.check_typed())
@@ -1965,6 +2027,42 @@ class App:
         except (TypeError, ValueError):
             secs = 45
         return max(0, secs) * 1000
+
+    def apply_text_size(self):
+        """Make every font the size chosen in Settings > Comfort (the fonts are shared, so the whole window follows)."""
+        scale = TEXT_SIZES.get(self.prefs.get("text_size"), 1.0)
+        for name, size in FONT_SIZES.items():
+            getattr(self, name).configure(size=max(8, round(size * scale)))
+        w, h = int(1040 * scale ** 1.5), int(740 * scale)                    # bigger writing needs a bigger smallest window (but never more than the screen)
+        w, h = min(w, self.root.winfo_screenwidth()), min(h, self.root.winfo_screenheight())
+        self.root.minsize(w, h)
+        if self.root.winfo_width() < w or self.root.winfo_height() < h:
+            self.root.geometry(f"{max(w, self.root.winfo_width())}x{max(h, self.root.winfo_height())}")
+
+    def set_text_size(self, name):
+        from . import settings
+        self.prefs["text_size"] = name if name in TEXT_SIZES else "normal"
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass
+        self.apply_text_size()
+        self.build()
+
+    def toggle_calm_header(self):
+        from . import settings
+        self.prefs["calm_header"] = bool(self.calm_var.get())
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass
+
+    def surprise_look(self):
+        """Switch to a look picked at random (never the one you have now)."""
+        import random
+        options = [k for k in THEMES if k != self.prefs.get("theme", "dark")]
+        self.set_theme(random.choice(options))
+        self.set_status(f"Surprise: the {self.prefs['theme'].capitalize()} look.")
 
     def set_autosave(self, seconds):
         from . import settings
@@ -2136,7 +2234,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 352 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 358 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",

@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2618,3 +2618,72 @@ def test_make_room_and_saving_the_mix_report(app, tmp_path, monkeypatch):
     app._drain_ui_queue()
     assert "already have an Equalizer" in app.status_text.get()
     page.report_win.destroy()
+
+
+def test_comfort_settings_text_size_calm_header_and_surprise_look(app):
+    from firstnote import gui
+    app.show_page("settings")
+    app.root.update()
+    normal = app.f_body.cget("size")
+    app.set_text_size("large")
+    app.root.update()
+    assert app.prefs["text_size"] == "large" and app.f_body.cget("size") > normal and app.f_title.cget("size") > 21
+    app.set_text_size("xlarge")
+    app.root.update()
+    assert app.f_body.cget("size") > gui.round(12 * 1.12) if hasattr(gui, "round") else app.f_body.cget("size") >= 15
+    app.set_text_size("nonsense")
+    assert app.prefs["text_size"] == "normal" and app.f_body.cget("size") == normal
+    app.show_page("settings")
+    app.calm_var.set(True)
+    app.toggle_calm_header()
+    phase = app.wave_phase
+    app._animate()
+    assert app.prefs["calm_header"] is True and app.wave_phase == phase
+    app.calm_var.set(False)
+    app.toggle_calm_header()
+    app._animate()
+    assert app.wave_phase > phase
+    before = app.prefs["theme"]
+    app.surprise_look()
+    app._drain_ui_queue()
+    assert app.prefs["theme"] != before and app.prefs["theme"] in gui.THEMES and "Surprise" in app.status_text.get()
+    app.set_theme("dark")
+
+
+def test_every_page_fits_at_large_text(app):
+    app.set_text_size("large")
+    if app.root.winfo_screenwidth() < 1260:                  # a small screen (such as GitHub's Windows computers) cannot hold the bigger window
+        app.set_text_size("normal")
+        pytest.skip("screen too small for large text")
+    app.root.update()
+    app.root.geometry("%dx%d" % app.root.minsize())          # the smallest window the app allows at this text size
+    app.root.update()
+    try:
+        for page in ("check", "write", "studio", "library", "history", "help", "settings"):
+            app.show_page(page)
+            app.root.update()
+            assert app.main.winfo_reqwidth() <= app.scroll.winfo_width(), (page, app.main.winfo_reqwidth(), app.scroll.winfo_width())
+    finally:
+        app.set_text_size("normal")
+
+
+def test_window_place_is_remembered_safely_and_text_size_has_keys(app):
+    from firstnote import gui
+    assert gui.clean_geometry("1200x800+40+30", 1920, 1080) == "1200x800+40+30"
+    assert gui.clean_geometry("5000x4000+3000+2000", 1920, 1080) == "1920x1080+0+0"             # too big and off the screen: pulled back
+    assert gui.clean_geometry("300x200+10+10", 1920, 1080) == "1040x740+10+10"                  # never smaller than the smallest window
+    assert gui.clean_geometry("1200x800+-50+30", 1920, 1080) is None and gui.clean_geometry("junk", 1920, 1080) is None and gui.clean_geometry(None, 1920, 1080) is None
+    assert gui.clean_geometry("1200x800+1900+1000", 1920, 1080) == "1200x800+720+280"           # a window left on a gone screen is moved back
+    app.remember_window()
+    assert gui.clean_geometry(app.prefs.get("window"), 1920, 1080) is not None
+    app.step_text_size(+1)
+    assert app.prefs["text_size"] == "large"
+    app.step_text_size(+1)
+    app.step_text_size(+1)
+    app._drain_ui_queue()
+    assert app.prefs["text_size"] == "xlarge" and "as big as it goes" in app.status_text.get()
+    app.step_text_size(-1)
+    app.step_text_size(-1)
+    app.step_text_size(-1)
+    app._drain_ui_queue()
+    assert app.prefs["text_size"] == "normal" and "as small as it goes" in app.status_text.get()
