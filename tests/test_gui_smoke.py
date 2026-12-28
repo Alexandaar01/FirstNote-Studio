@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2459,7 +2459,7 @@ def test_wav_loudness_setting_and_the_mixer_loudness_buttons(app, tmp_path):
     assert "dips" in app.status_text.get() or "no kick" in app.status_text.get()
     page.show_mix_report()
     app.root.update()
-    assert page.report_win is not None and page.report_win.winfo_exists()
+    assert page.report_win is not None and page.report_win.winfo_exists() and page.band_canvas.winfo_exists()
     page.report_win.destroy()
     labels = [i[0] for i in page.hear_items() if i]
     assert "Hear everything (clear every solo)" in labels and any(x.startswith("Hear only") for x in labels)

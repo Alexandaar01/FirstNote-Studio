@@ -2389,12 +2389,29 @@ class StudioPage:
         body.pack(fill="both", expand=True, padx=10, pady=10)
         a.label(body, "Mix report", "h2").pack(anchor="w")
         a.label(body, "Measured on the song as it would be saved as a WAV file. A guide, not a rule: trust your ears.", "small").pack(anchor="w", pady=(2, 10))
+        bands = studio.band_levels(studio.render_stereo(self.p))
+        if bands is not None:
+            self.draw_bands(body, bands)
         for title, text in studio.mix_report(self.p):
             row = tk.Frame(body, bg=c["card"])
             row.pack(fill="x", pady=3)
             a.label(row, title, "small").pack(anchor="w")
             a.label(row, text, "body", wraplength=520).pack(anchor="w")
         FlatButton(body, "Close", win.destroy, a, kind="secondary").pack(anchor="e", pady=(12, 0))
+
+    def draw_bands(self, parent, bands):
+        """The sound's shape: eight bars from low to high pitch, taller where there is more energy."""
+        a, c = self.app, self.app.c
+        w, h = 520, 96
+        cv = tk.Canvas(parent, width=w, height=h + 18, bg=c["entry"], highlightthickness=0)
+        cv.pack(anchor="w", pady=(0, 8))
+        slot = w / len(bands)
+        for i, (name, db) in enumerate(zip(studio.BAND_NAMES, bands)):
+            top = h - max(3, (db + 60.0) / 60.0 * (h - 8))
+            x0 = i * slot + 8
+            cv.create_rectangle(x0, top, x0 + slot - 16, h, fill=c["accent"] if db > -20 else c["accent2"], outline="")
+            cv.create_text(x0 + (slot - 16) / 2, h + 9, text=name, fill=c["muted"], font=a.f_small)
+        self.band_canvas = cv
 
     def hear_items(self):
         """The Hear menu: solo a whole group of tracks, or hear everything again."""

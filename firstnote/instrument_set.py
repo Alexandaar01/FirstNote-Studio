@@ -710,6 +710,19 @@ NEW = {
                             presets={"Slow": dict(attack=0.4), "Tight": dict(attack=0.05), "Warm": dict(open=(1.0, 3, 0.22))}),
     "dark_strings": _voice("Strings", "Dark strings", 48, spectrum="saw", floor=1.0, decay=0.0, attack=0.3, release=0.6, unison=[-10, -3, 4, 11], open=(0.9, 3, 0.25),
                            presets={"Slow": dict(attack=0.7), "Tight": dict(attack=0.08), "Brighter": dict(open=(1.8, 5, 0.18))}),
+    # ---- added in 0.55.0
+    "clean_guitar": _string("Guitars and plucked", "Clean guitar", 27, 2.6, 0.45, "electric", pick=0.3, body_mix=0.45,
+                  presets={"Soft": dict(soft=0.6), "Bright": dict(soft=0.2), "Long": dict(ring=3.8)}),
+    "slide_guitar": _string("Guitars and plucked", "Slide guitar", 27, 3.4, 0.3, "electric", pick=0.15, body_mix=0.5, release=0.4,
+                  presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.12), "Long": dict(ring=4.8)}),
+    "dx_piano": _voice("Keys", "DX piano", 4, ratios=[1, 2.0, 3.0, 4.0, 7.0], spectrum=[1, .6, .3, .15, .08], decay=2.2, bright=0.7, floor=0.0, attack=0.002, release=0.2,
+                  presets={"Soft": dict(bright=0.3), "Bright": dict(bright=1.1), "Long": dict(decay=1.2)}),
+    "whisper_pad": _voice("Synth pads", "Whisper pad", 95, spectrum=[1, .12, .06], floor=1.0, decay=0.0, attack=0.8, release=1.5, unison=[-8, 0, 8], breath=0.06,
+                  presets={"Slow": dict(attack=1.4), "Airy": dict(breath=0.2), "Plain": dict(breath=0.0)}),
+    "bell_lead": _voice("Synth leads", "Bell lead", 98, ratios=[1, 2.0, 3.0, 4.0], spectrum=[1, .4, .3, .2], floor=0.3, decay=1.6, attack=0.003, release=0.2, vibrato=(5.0, 7, 0.4),
+                  presets={"Soft": dict(spectrum=[1, .2, .1]), "Plain": dict(vibrato=None), "Long": dict(decay=0.5, floor=0.6)}),
+    "analog_strings": _voice("Strings", "Analog strings", 50, spectrum="saw", floor=1.0, decay=0.0, attack=0.25, release=0.55, unison=[-11, -4, 4, 11], open=(1.4, 4, 0.2), tremolo=(4.5, 0.06),
+                  presets={"Slow": dict(attack=0.55), "Tight": dict(attack=0.06), "Warm": dict(open=(0.9, 3, 0.25))}),
 }
 
 # Sound groups, in the order the sound browser shows them.
