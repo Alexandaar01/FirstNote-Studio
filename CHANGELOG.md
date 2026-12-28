@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.52.0: compare with a song, suggest a master, Dawn look
+
+The Mixer can compare your song with one you like (loudness and bass/treble balance) and suggest a master chain, the loudness check says how much the song breathes, there is a new Dawn look, a small glint on the icon, 6 new instruments and 60 presets (310 and 2,481 in all); the accuracy test now has 94 kinds of change (4,444 of 4,512 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
+
 ## 0.51.0: tone and mono checks, Spread, Tide look
 
 The Mixer can check the song's tone (bass, middle, treble) and how much quieter it gets in mono, and spread the tracks left and right in one click, there is a new Tide look, a thin ring of light on the icon, 6 synth, bass and wind instruments and 60 presets (304 and 2,421 in all); the accuracy test now has 91 kinds of change (4,300 of 4,368 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.

@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2451,6 +2451,27 @@ def test_wav_loudness_setting_and_the_mixer_loudness_buttons(app, tmp_path):
     page.spread_tracks()
     app._drain_ui_queue()
     assert "pread" in app.status_text.get() or "already" in app.status_text.get()
+    page.suggest_master()
+    app._drain_ui_queue()
+    assert "Master effects:" in app.status_text.get() and page.p.master
+    app.studio.undo()
+    assert not app.project.master
+    ref = str(tmp_path / "ref.wav")
+    studio.export_wav(page.p, ref)
+    from tkinter import filedialog
+    import pytest as _pytest
+    mp = _pytest.MonkeyPatch()
+    mp.setattr(filedialog, "askopenfilename", lambda **k: ref)
+    try:
+        app.studio.compare_reference()
+        app._drain_ui_queue()
+        assert "Your song is" in app.status_text.get()
+        mp.setattr(filedialog, "askopenfilename", lambda **k: str(tmp_path / "missing.wav"))
+        app.studio.compare_reference()
+        app._drain_ui_queue()
+        assert "Could not read" in app.status_text.get()
+    finally:
+        mp.undo()
     page.mode.set("mixer")
     page.set_mode()
     app.root.update()

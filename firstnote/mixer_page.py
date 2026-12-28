@@ -9,8 +9,8 @@ import tkinter as tk
 from . import instruments, rack, studio
 
 STRIP_W = 96
-FADER_H = 250
-STRIP_H = 468
+FADER_H = 225
+STRIP_H = 443
 
 
 class MixerView:
@@ -31,7 +31,11 @@ class MixerView:
         self.small_button(head, "Balance levels", page.balance_levels).pack(side="right", padx=(0, 6))
         self.small_button(head, "Check the tone", page.song_tone).pack(side="right", padx=(0, 6))
         self.small_button(head, "Spread", page.spread_tracks).pack(side="right", padx=(0, 6))
-        a.label(self.parent, "Drag a fader (double-click to reset). The slider above it pans the track.", "small").pack(anchor="w", pady=(4, 0))
+        row2 = tk.Frame(self.parent, bg=c["card"])
+        row2.pack(fill="x", pady=(4, 0))
+        a.label(row2, "Drag a fader; double-click resets it.", "small").pack(side="left")
+        self.small_button(row2, "Compare with a song...", page.compare_reference).pack(side="right")
+        self.small_button(row2, "Suggest a master", page.suggest_master).pack(side="right", padx=(0, 6))
         row = tk.Frame(self.parent, bg=c["card"])
         row.pack(fill="both", expand=True, pady=(10, 0))
         for i, t in enumerate(page.p.tracks):

@@ -944,3 +944,31 @@ def test_tone_check_mono_check_and_spreading_the_tracks():
     assert pans["drums"] == 0.0 and pans["bass"] == 0.0                              # drums and the lowest track stay in the middle
     assert all(-0.8 <= v <= 0.8 for v in pans.values()) and sum(1 for v in pans.values() if v < 0) == 2 and sum(1 for v in pans.values() if v > 0) == 1      # the three other tracks alternate left, right, left
     assert studio.spread_tracks(p) == 0                                              # doing it twice changes nothing
+
+
+def test_suggesting_a_master_and_comparing_with_a_reference():
+    import numpy as np
+    from firstnote import presets
+    names = {x["name"] for x in presets.everything() if x["kind"] == "master"}
+    for shares, avg in (((0.8, 0.19, 0.01), -12), ((0.3, 0.5, 0.2), -12), ((0.05, 0.9, 0.05), -12), ((0.3, 0.6, 0.1), -30), ((0.3, 0.6, 0.1), -12)):
+        name, why = studio.suggest_master(shares, avg)
+        assert name in names and len(why) > 20                                      # always a real factory chain, always with a reason
+    assert len({studio.suggest_master(s, a)[0] for s, a in (((0.8, 0.19, 0.01), -12), ((0.3, 0.5, 0.2), -12), ((0.05, 0.9, 0.05), -12), ((0.3, 0.6, 0.1), -30), ((0.3, 0.6, 0.1), -12))}) == 5
+    assert studio.suggest_master(None, None)[0] is None
+
+    sr = studio.SR
+    x = np.arange(sr * 2) / sr
+    mid = np.sin(2 * np.pi * 1000 * x)
+    low_heavy = 0.5 * np.sin(2 * np.pi * 80 * x) + 0.2 * mid
+    text = studio.compare_with_reference(np.stack([0.5 * mid, 0.5 * mid], axis=1), np.stack([0.25 * mid, 0.25 * mid], axis=1))
+    assert "6 dB louder" in text and "similar balance" in text
+    text = studio.compare_with_reference(low_heavy, mid * 0.5)
+    assert "more bass" in text
+    text = studio.compare_with_reference(0.5 * mid, low_heavy)
+    assert "less bass" in text
+    assert studio.compare_with_reference(np.zeros(100), mid) is None
+
+
+def test_punch_words_describe_how_much_the_song_breathes():
+    assert "squashed" in studio.punch_words(-1, -5) and "controlled" in studio.punch_words(-1, -9) and "room to breathe" in studio.punch_words(-1, -16)
+    assert studio.punch_words(None, None) == ""
