@@ -644,6 +644,19 @@ NEW = {
                     presets={"Airy": dict(breath=0.22), "Pure": dict(breath=0.05), "Slow": dict(attack=0.16)}),
     "zurna": _voice("World", "Zurna", 111, spectrum=[1, .6, .8, .5, .6, .4, .3, .2], floor=1.0, decay=0.0, attack=0.03, release=0.06, formants=[(1000, 450, 1.0), (2300, 700, 0.8)], breath=0.02,
                     presets={"Soft": dict(attack=0.08), "Reedy": dict(breath=0.05), "Mellow": dict(spectrum=[1, .3, .4, .2, .2])}),
+    # ---- added in 0.50.0
+    "church_organ": _voice("Keys", "Church organ", 19, spectrum=[1, .85, .7, .55, .45, .35, .25, .2, .15], floor=1.0, decay=0.0, attack=0.08, release=0.35, unison=[-2, 2], breath=0.008, body="horn", body_mix=0.25,
+                           presets={"Soft": dict(spectrum=[1, .4, .2, .1]), "Full": dict(spectrum=[1, 1, .9, .8, .7, .6, .5, .4]), "Quick": dict(attack=0.03)}),
+    "spinet": _voice("Keys", "Spinet", 6, spectrum="saw", decay=3.2, bright=0.6, attack=0.002, release=0.06, noise=0.1, noise_decay=100, floor=0.0, body="wood", body_mix=0.5,
+                     presets={"Soft": dict(bright=1.0), "Bright": dict(bright=0.3), "Long": dict(decay=1.8)}),
+    "synth_brass": _voice("Brass", "Synth brass", 62, spectrum="saw", floor=1.0, decay=0.0, attack=0.04, release=0.18, unison=[-9, 0, 9], open=(2.5, 7, 0.14), res=0.3,
+                          presets={"Slow": dict(attack=0.2), "Stab": dict(floor=0.0, decay=7.0), "Wide": dict(unison=[-20, -7, 7, 20])}),
+    "string_ensemble": _voice("Strings", "String ensemble", 48, spectrum="saw", floor=1.0, decay=0.0, attack=0.3, release=0.5, unison=[-10, -3, 3, 10], open=(2.0, 5, 0.18), vibrato=(5.0, 6, 0.4),
+                              presets={"Slow": dict(attack=0.6), "Tight": dict(attack=0.08), "Warm": dict(open=(1.2, 4, 0.2))}),
+    "barrelhouse_piano": _voice("Keys", "Barrelhouse piano", 3, spectrum="saw", decay=2.0, bright=0.7, attack=0.002, release=0.12, noise=0.1, noise_decay=70, floor=0.0, unison=[-18, 12], body="wood", body_mix=0.4,
+                                presets={"Tamer": dict(unison=[-8, 6]), "Bright": dict(bright=0.35), "Long": dict(decay=1.2)}),
+    "glass_organ": _voice("Keys", "Glass organ", 20, spectrum=[1, 0.0, .5, 0.0, .3, 0.0, .15], floor=1.0, decay=0.0, attack=0.15, release=0.5, unison=[-4, 4], tremolo=(5.0, 0.06),
+                          presets={"Slow": dict(attack=0.4), "Warm": dict(spectrum=[1, .2, .1]), "Bright": dict(spectrum=[1, .3, .6, .2, .4, .1])}),
 }
 
 # Sound groups, in the order the sound browser shows them.

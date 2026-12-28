@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.50.0: loudness tools, Linen look
+
+The Mixer can measure how loud the song is and balance the faders, Settings lets you save WAV files at a chosen loudness (just under full, streaming -14 dB or loud -9 dB), there is a new Linen look, a faint highlight on the icon, 6 organ, piano and string instruments and 60 presets (298 and 2,361 in all); the accuracy test now has 88 kinds of change (4,156 of 4,224 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
+
 ## 0.49.0: chord tools, whole-bar recordings, Iris look
 
 The piano roll can keep just the top or lowest note of each chord or turn every note into a major or minor chord, recordings can be trimmed or padded to whole bars, there is a new Iris look, a hairline of light on the icon, 6 world instruments and 60 presets (292 and 2,301 in all); the accuracy test now has 85 kinds of change (4,012 of 4,080 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
