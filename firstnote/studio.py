@@ -1472,6 +1472,55 @@ def auto_gain(t, n, step_seconds, sr=SR):
     return np.interp(np.arange(n) / sr, xs, ys).astype(np.float32)           # holds the first and last value outside the points
 
 
+def duck_under_kick(p, t, depth=0.4, release=3.0):
+    """Make a track dip every time the kick drum hits and swell back up before the next one (the 'pumping' sound of dance music), by drawing
+    a volume lane for it. depth is how quiet it gets (0.4 = 40% of the fader). The lane holds at most MAX_AUTO points, so a long song is
+    ducked only as far as they reach. Returns how many kicks were covered (0 if there is no kick drum)."""
+    kicks = sorted({float(i) for d in p.tracks if d.kind == "drums" for i, on in enumerate(d.pattern.get("kick", [])[:p.steps]) if on})
+    if not kicks:
+        return 0
+    points = [] if kicks[0] <= 0.25 else [[0.0, 1.0]]
+    covered = 0
+    for k, s in enumerate(kicks):
+        nxt = kicks[k + 1] if k + 1 < len(kicks) else float(p.steps)
+        back = min(s + release, nxt - 0.25)
+        new = [[s, depth]] + ([[back, 1.0]] if back > s + 0.25 else [])
+        if nxt - 0.25 - back > 0.5 and nxt < p.steps:
+            new.append([nxt - 0.25, 1.0])                         # stay up until just before the next kick (it would otherwise slide down slowly)
+        if len(points) + len(new) > MAX_AUTO:
+            break
+        points += new
+        covered += 1
+    t.auto = clean_auto(points, p.steps)
+    return covered
+
+
+def reset_mix(p):
+    """Put every fader back to the usual level and every pan to the middle. Returns how many tracks changed."""
+    changed = 0
+    for t in p.tracks:
+        if abs(t.volume - 0.8) > 0.005 or abs(t.pan) > 0.005:
+            t.volume, t.pan = 0.8, 0.0
+            changed += 1
+    return changed
+
+
+def audio_widen(p, k, delay=0.018, sr=SR):
+    """Make a mono recording sound wide: the track is panned a little left and a copy of it, a few thousandths of a second later, a little
+    right (the Haas trick). Returns the new copy, or None if it cannot be done."""
+    import numpy as np
+    t = p.tracks[k]
+    if t.kind != "audio" or t.audio is None or not len(t.audio) or len(p.tracks) >= MAX_TRACKS:
+        return None
+    new = copy_project(Project(p.bpm, p.bars, [t])).tracks[0]
+    new.name = f"{t.name} (wide)"
+    new.audio = np.concatenate([np.zeros(int(delay * sr), np.float32), np.asarray(t.audio, np.float32)])
+    t.pan, new.pan = -0.7, 0.7
+    t.volume = new.volume = round(t.volume * 0.75, 2)
+    p.tracks.insert(k + 1, new)
+    return new
+
+
 def auto_fade(t, steps, bar, fade_in=True):
     """A ready-made volume lane: fade in over the first bar or fade out over the last one (bar = steps in one bar)."""
     if fade_in:

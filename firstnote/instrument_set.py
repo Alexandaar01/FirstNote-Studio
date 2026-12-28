@@ -683,6 +683,19 @@ NEW = {
                             presets={"Airy": dict(breath=0.16), "Pure": dict(breath=0.02), "Slow": dict(attack=0.16)}),
     "ice_lead": _voice("Synth leads", "Ice lead", 83, ratios=[1, 2.0, 3.0, 5.0], spectrum=[1, .5, .35, .25], floor=1.0, decay=0.0, attack=0.01, release=0.2, vibrato=(5.5, 8, 0.4),
                        presets={"Soft": dict(spectrum=[1, .2, .1]), "Plain": dict(vibrato=None), "Bright": dict(spectrum=[1, .7, .6, .5])}),
+    # ---- added in 0.53.0
+    "combo_organ": _voice("Keys", "Combo organ", 18, spectrum=[1, .5, .8, .3, .5, .2, .3], floor=1.0, decay=0.0, attack=0.008, release=0.07, vibrato=(5.5, 6, 0.4),
+                          presets={"Soft": dict(spectrum=[1, .3, .4, .1]), "Bright": dict(spectrum=[1, .7, 1, .6, .7, .4, .4]), "Plain": dict(vibrato=None)}),
+    "rotary_organ": _voice("Keys", "Rotary organ", 17, spectrum=[1, .8, .6, .5, .3, .2], floor=1.0, decay=0.0, attack=0.012, release=0.09, tremolo=(6.5, 0.22), vibrato=(6.5, 8, 0.2),
+                           presets={"Slow": dict(tremolo=(1.5, 0.3)), "Fast": dict(tremolo=(7.5, 0.3)), "Still": dict(tremolo=(0.1, 0.0), vibrato=None)}),
+    "horn_section": _voice("Brass", "Horn section", 61, spectrum="saw", floor=1.0, decay=0.0, attack=0.05, release=0.14, unison=[-7, 0, 8], open=(2.2, 7, 0.14), vibrato=(5.0, 6, 0.3), breath=0.02,
+                           presets={"Stab": dict(floor=0.0, decay=7.0), "Soft": dict(attack=0.14), "Bright": dict(open=(4, 11, 0.09))}),
+    "synth_strings": _voice("Strings", "Synth strings", 50, spectrum="saw", floor=1.0, decay=0.0, attack=0.22, release=0.45, unison=[-14, -5, 5, 14], tremolo=(5.0, 0.05),
+                            presets={"Slow": dict(attack=0.5), "Tight": dict(attack=0.05), "Soft": dict(open=(1.0, 3, 0.25))}),
+    "mellow_bass": _voice("Bass", "Mellow bass", 33, spectrum=[1, .25, .08, .03], floor=0.5, decay=0.8, attack=0.01, release=0.1,
+                          presets={"Short": dict(decay=2.2), "Long": dict(decay=0.25), "Warm": dict(spectrum=[1, .12, .03])}),
+    "pluck_synth": _voice("Synth plucks and arps", "Pluck synth", 84, spectrum=[1, .6, .4, .3, .2, .1], floor=0.0, decay=6.0, attack=0.002, release=0.1, open=(8.0, 7, 0.08),
+                          presets={"Short": dict(decay=11.0), "Long": dict(decay=3.0), "Soft": dict(open=(3.0, 5, 0.12))}),
 }
 
 # Sound groups, in the order the sound browser shows them.

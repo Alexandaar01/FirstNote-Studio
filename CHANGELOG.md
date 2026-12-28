@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.53.0: pumping ducking, wide sound, Storm look
+
+Tracks can duck under the kick drum (the pumping dance sound), recordings can be made wide, the Mixer has a Reset mix button, there is a new Storm look, a soft sheen on the icon, 6 organ, horn and synth instruments and 60 presets (316 and 2,541 in all); the accuracy test now has 97 kinds of change (4,588 of 4,656 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
+
 ## 0.52.0: compare with a song, suggest a master, Dawn look
 
 The Mixer can compare your song with one you like (loudness and bass/treble balance) and suggest a master chain, the loudness check says how much the song breathes, there is a new Dawn look, a small glint on the icon, 6 new instruments and 60 presets (310 and 2,481 in all); the accuracy test now has 94 kinds of change (4,444 of 4,512 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
