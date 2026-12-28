@@ -90,6 +90,9 @@ THEMES = {
     "dawn": dict(bg="#f3ebe6", card="#fcf7f4", card2="#f5ece7", text="#2c2024", muted="#826b70",           # a soft pink-peach morning light with a rose-gold accent
                  accent="#c75a72", accent2="#d08a3c", line="#e4d3cc", entry="#f8f0eb", rail="#f6ede8",
                  good="#2f9460", warn="#b97800", bad="#cb3350", key_white="#ffffff", key_black="#2c2024"),
+    "storm": dict(bg="#13161d", card="#1b2029", card2="#252b37", text="#e6e9f0", muted="#8d95a6",           # a cool slate-grey night with steel-blue and lightning-yellow highlights
+                  accent="#6fa8ff", accent2="#f4c542", line="#303847", entry="#0f1218", rail="#161a22",
+                  good="#4fd18b", warn="#f4c542", bad="#ff6b6b", key_white="#e6e9f0", key_black="#161a22"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -1541,7 +1544,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))

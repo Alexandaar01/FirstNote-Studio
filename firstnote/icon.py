@@ -120,6 +120,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - rim) + 255.0 * rim
     spark = np.exp(-(((x - 760.0) ** 2 + (y - 250.0) ** 2) / (2 * 70.0 ** 2)))[..., None] * 0.05 * body[..., None]      # a small bright glint near the top right
     rgb = rgb * (1 - spark) + 255.0 * spark
+    sheen = np.clip(1.0 - np.abs((x + y) - 1000.0) / 160.0, 0.0, 1.0)[..., None] * 0.03 * body[..., None]      # a soft diagonal sheen across the tile, like a polished surface
+    rgb = rgb * (1 - sheen) + 255.0 * sheen
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it
