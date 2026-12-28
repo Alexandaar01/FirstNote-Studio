@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.66.0: each look has its own colours, tinted track strips, a look that follows the clock, Lagoon look
+
+Every look now brings its own two colours (a colour scheme you pick still wins), the Studio's track strips and mixer strips are washed in their track colour and show pan and effect badges, a setting makes the look follow the time of day, there is a new Lagoon look, a thin sheen along the icon's top edge, 6 strings, world, mallet, brass and pad instruments (394 in all) with 60 more presets (3,321), and 3 more kinds of change in the originality tests (6,379 of 6,480 found, still none of 90 unrelated tunes flagged). Windows was tested on GitHub's Windows computers only.
+
 ## 0.65.0: Learn score meter and streak, library tiles, History bars, Carbon look
 
 Learn has a score meter and a daily practice streak (and its Hard level is no longer cut off in a narrow window), the Song library has tiles, History shows a bar for each check, there is a new Carbon look, a soft glint in the icon's lower right, 6 woodwind, guitar, keys, lead, bass and pad instruments and 60 presets (388 instruments, 3,261 presets). The accuracy check now has 133 kinds of change (6,283 of 6,384 found, none of 90 random melodies flagged).

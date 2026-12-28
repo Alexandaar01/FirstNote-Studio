@@ -31,6 +31,17 @@ def track_color(i, t=None):
     return TRACK_COLORS[i % USUAL_COLORS]
 
 
+def strip_badges(t):
+    """Small facts shown after the kind on a track strip: where it sits left to right, and how many effects it has."""
+    out = ""
+    if t.pan < -0.05 or t.pan > 0.05:
+        out += f" {'L' if t.pan < 0 else 'R'}{int(round(abs(t.pan) * 100))}"
+    n = len(rack.active(t.rack))
+    if n:
+        out += f" {n}fx"
+    return out
+
+
 INSPECTOR_W = 230               # the side panel about the picked track
 OVER_H = 34                      # height of the whole-song overview strip
 SECT_H = 28                      # height of the strip with bar numbers and the named parts of the song
@@ -372,7 +383,7 @@ class StudioPage:
     # ---- track list (mixer) ----
 
     def build_tracks(self):
-        from .gui import FlatButton
+        from .gui import FlatButton, mix
         a, c = self.app, self.app.c
         box = a.card(self.left, pady=(0, 0))
         head = tk.Frame(box, bg=c["card"])
@@ -386,9 +397,11 @@ class StudioPage:
             FlatButton(more, "+ Drums", lambda: self.add("drums"), a, kind="secondary").pack(side="left", padx=6)
         for i, t in enumerate(self.p.tracks):
             sel = i == a.studio_selected
-            outer = tk.Frame(box, bg=c["card2"] if sel else c["card"])
+            tint = track_color(i, t)
+            wash = mix(c["card2"], tint, 0.20) if sel else mix(c["card"], tint, 0.07)       # each strip is washed with its own track colour
+            outer = tk.Frame(box, bg=wash, highlightthickness=1, highlightbackground=mix(c["line"], tint, 0.6) if sel else c["card"])
             outer.pack(fill="x", pady=3)
-            tk.Frame(outer, bg=track_color(i, t), width=6).pack(side="left", fill="y")
+            tk.Frame(outer, bg=tint, width=8 if sel else 5).pack(side="left", fill="y")
             strip = tk.Frame(outer, bg=outer["bg"], padx=8, pady=6)
             strip.pack(side="left", fill="x", expand=True)
             l1 = tk.Frame(strip, bg=strip["bg"])
@@ -397,7 +410,7 @@ class StudioPage:
             name = tk.Label(l1, text=t.name if len(t.name) <= 9 else t.name[:8] + "…", anchor="w", cursor="hand2", font=a.f_button,
                             bg=strip["bg"], fg=c["text"] if sel else c["muted"])
             name.pack(side="left")
-            tk.Label(l1, text=kind, font=a.f_small, bg=strip["bg"], fg=c["muted"]).pack(side="left", padx=6)
+            tk.Label(l1, text=strip_badges(t).strip() or kind, font=a.f_small, bg=strip["bg"], fg=c["muted"]).pack(side="left", padx=6)
             if len(self.p.tracks) > 1:
                 x = tk.Label(l1, text="x", cursor="hand2", font=a.f_button, bg=strip["bg"], fg=c["muted"])
                 x.pack(side="right")
@@ -405,7 +418,7 @@ class StudioPage:
             for text, attr in (("S", "solo"), ("M", "mute")):
                 on = getattr(t, attr)
                 b = tk.Label(l1, text=text, width=3, cursor="hand2", font=a.f_button,
-                             bg=(c["warn"] if attr == "solo" else c["bad"]) if on else c["entry"], fg=c["on_accent"] if on else c["muted"])
+                             bg=(c["warn"] if attr == "solo" else c["bad"]) if on else mix(wash, c["entry"], 0.7), fg=c["on_accent"] if on else c["muted"])
                 b.pack(side="right", padx=2)
                 b.bind("<Button-1>", lambda e, tr=t, at=attr: self.flip(tr, at))
             for w in (strip, l1, name):
@@ -418,7 +431,7 @@ class StudioPage:
                 short = instruments.label(t.sound)
                 short = short if len(short) <= 13 else short[:12] + "…"
                 pick = tk.Label(l2, text=short, width=10, anchor="w", padx=6, pady=3, cursor="hand2",
-                                font=a.f_small, bg=c["entry"], fg=c["text"])
+                                font=a.f_small, bg=mix(wash, c["entry"], 0.7), fg=c["text"])
                 pick.pack(side="left", padx=(0, 6))
                 pick.bind("<Button-1>", lambda e, tr=t: self.open_sounds(tr))
             else:

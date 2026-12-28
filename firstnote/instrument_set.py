@@ -853,6 +853,19 @@ NEW = {
                   presets={"Long": dict(decay=1.6), "Short": dict(decay=8.0), "Rich": dict(spectrum=[1, .3, .1])}),
     "ocean_pad": _voice("Synth pads", "Ocean pad", 95, spectrum=[1, .3, .15, .06], floor=1.0, decay=0.0, attack=1.2, release=1.9, unison=[-13, 0, 13], vibrato=(0.25, 10, 0.5),
                   presets={"Slow": dict(attack=2.0), "Still": dict(vibrato=None), "Wide": dict(unison=[-24, -9, 9, 24])}),
+    # ---- added in 0.66.0
+    "gadulka": _voice("Strings", "Gadulka", 110, spectrum="saw", floor=1.0, decay=0.0, attack=0.05, release=0.12, vibrato=(5.8, 12, 0.35), open=(3, 12, 0.1), noise=0.015,
+                  presets={"Soft": dict(attack=0.12), "Plain": dict(vibrato=None), "Bright": dict(open=(2, 20, 0.05))}),
+    "tanbur": _string("World", "Tanbur", 105, 2.2, 0.3, "guitar", pick=0.2, body_mix=0.6, courses=[(-2, 0.9), (2, 0.8)],
+                  presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.05), "Long": dict(ring=3.4)}),
+    "setar": _string("World", "Setar", 105, 1.4, 0.25, "wood", pick=0.12,
+                  presets={"Soft": dict(soft=0.55), "Bright": dict(soft=0.05), "Long": dict(ring=2.6)}),
+    "bass_kalimba": _voice("Mallets", "Bass kalimba", 108, spectrum=[1, .05, .1, .02], decay=2.2, bright=0.2, floor=0.0, attack=0.003, release=0.4,
+                  presets={"Short": dict(decay=1.0), "Long": dict(decay=4.0), "Bright": dict(bright=0.5)}),
+    "horn_choir": _voice("Brass", "Horn choir", 60, spectrum=[1, .55, .3, .15, .06], floor=1.0, decay=0.0, attack=0.1, release=0.2, unison=[-8, 8], vibrato=(4.8, 6, 0.4),
+                  presets={"Soft": dict(attack=0.2), "Plain": dict(vibrato=None), "Bold": dict(spectrum=[1, .7, .45, .25, .1])}),
+    "hush_pad": _voice("Synth pads", "Hush pad", 91, spectrum=[1, .2, .1], floor=1.0, decay=0.0, attack=0.9, release=1.5, noise=0.05, vibrato=(0.3, 8, 0.5),
+                  presets={"Slow": dict(attack=1.8), "Still": dict(vibrato=None), "Dusty": dict(noise=0.1)}),
 }
 
 # Sound groups, in the order the sound browser shows them.

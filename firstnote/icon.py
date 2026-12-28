@@ -148,6 +148,8 @@ def render(accent, accent2, size=256, tile_only=False):
     rgb = rgb * (1 - ribbon2) + rim_colour * ribbon2
     spark2 = np.exp(-(((x - 840.0) ** 2 + (y - 860.0) ** 2) / (2 * 50.0 ** 2)))[..., None] * 0.05 * body[..., None]      # a small soft glint in the lower right, answering the one at the top left
     rgb = rgb * (1 - spark2) + 255.0 * spark2
+    sheen = np.exp(-(((y - 70.0) / 20.0) ** 2))[..., None] * np.clip(1.0 - np.abs(x - 512.0) / 400.0, 0.0, 1.0)[..., None] * 0.07 * body[..., None] * (1.0 - mark[..., None])      # a thin sheen along the top edge, like light catching the rim of the tile (5.41)
+    rgb = rgb * (1 - sheen) + 255.0 * sheen
     vignette = np.clip(np.hypot(x - 512.0, y - 512.0) / 520.0 - 0.55, 0.0, 1.0)[..., None] * 0.18 * body[..., None]      # the tile's corners fall off a little darker, so the middle draws the eye
     rgb = rgb * (1 - vignette)
     glow = np.exp(-np.maximum(mark_distance(x, y), 0.0) / 55.0)[..., None] * 0.16 * body[..., None]     # a soft glow of the mark's colours on the tile round it

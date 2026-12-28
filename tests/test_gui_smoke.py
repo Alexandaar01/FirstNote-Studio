@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "ink", "neon", "paper", "carbon", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "opal", "mocha", "glacier", "moss", "coral", "ink", "neon", "paper", "carbon", "lagoon", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2845,3 +2845,71 @@ def test_learn_score_ring_library_tiles_and_history_bars(app, tmp_path, monkeypa
     app.root.update()
     bars = [w for w in _all_widgets(app.main) if isinstance(w, tk.Canvas) and int(w.cget("width")) == 84 and int(w.cget("height")) == 12]
     assert len(bars) == 2 and app.main.winfo_reqwidth() <= app.scroll.winfo_width()
+
+
+def test_every_look_has_its_own_colours_until_you_pick_a_scheme(app):
+    from firstnote import gui, settings
+    app.show_page("settings")
+    app.root.update()
+    app.set_theme("lagoon")
+    assert app.c["accent"] == gui.THEMES["lagoon"]["accent"] and app.c["accent2"] == gui.THEMES["lagoon"]["accent2"]
+    app.set_theme("carbon")
+    assert app.c["accent"] == gui.THEMES["carbon"]["accent"]                      # a different look brings different colours
+    app.set_palette("sunset")                                                     # picking a scheme overrides the look's own colours
+    assert app.c["accent"] == settings.PALETTES["sunset"][1] and settings.load()["palette_pick"] is True
+    app.set_palette("look")                                                       # "From the look" hands the choice back to the look
+    assert app.c["accent"] == gui.THEMES["carbon"]["accent"] and settings.load()["palette_pick"] is False
+    assert gui.accent_pair({"theme": "ink"})[:2] == (gui.THEMES["ink"]["accent"], gui.THEMES["ink"]["accent2"])
+
+
+def test_old_settings_keep_the_colour_scheme_that_was_chosen(tmp_path):
+    import json
+    from firstnote import settings
+    f = tmp_path / "s.json"
+    f.write_text(json.dumps({"palette": "sunset", "look": 15}))
+    assert settings.load(str(f))["palette_pick"] is True
+    f.write_text(json.dumps({"palette": "signal", "look": 15}))
+    assert settings.load(str(f))["palette_pick"] is False
+
+
+def test_the_look_can_follow_the_time_of_day():
+    from firstnote import gui
+    assert gui.look_for_hour({"theme": "dark"}, 12) == "light"
+    assert gui.look_for_hour({"theme": "dark", "light_look": "opal"}, 8) == "opal"
+    assert gui.look_for_hour({"theme": "opal"}, 23) == "dark"
+    assert gui.look_for_hour({"theme": "opal", "dark_look": "carbon"}, 2) == "carbon"
+    assert gui.look_for_hour({"theme": "carbon"}, 20) == "carbon" and gui.look_for_hour({"theme": "paper"}, 10) == "paper"
+    assert gui.look_for_hour({"theme": "dark", "light_look": "nonsense"}, 10) == "light"
+
+
+def test_follow_clock_setting_switches_the_look_and_is_saved(app, monkeypatch):
+    import time as _t
+    from firstnote import gui, settings
+    monkeypatch.setattr(gui.time, "localtime", lambda *a: _t.struct_time((2026, 12, 28, 23, 0, 0, 0, 362, 0)))
+    app.set_theme("light")
+    app.show_page("settings")
+    app.root.update()
+    app.clock_var.set(True)
+    app.toggle_follow_clock()
+    assert settings.load()["follow_clock"] is True and app.prefs["theme"] not in gui.LIGHT_LOOKS
+
+
+def test_studio_strips_are_washed_in_the_track_colour_and_show_badges(app):
+    from firstnote import studio_page
+    app.show_page("studio")
+    app.root.update()
+    t = app.project.tracks[0]
+    assert studio_page.strip_badges(t) == ""
+    t.pan, t.rack = -0.5, [{"type": "reverb", "on": True}]
+    badge = studio_page.strip_badges(t)
+    assert "L50" in badge and "1fx" in badge
+    t.pan = 0.3
+    assert "R30" in studio_page.strip_badges(t)
+    app.show_page("studio")
+    app.root.update()
+    app.studio_mode = "mixer"
+    app.show_page("studio")
+    app.root.update()
+    app.studio_mode = "edit"
+    app.show_page("studio")
+    app.root.update()

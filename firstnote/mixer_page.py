@@ -7,6 +7,7 @@ and Mute and Solo. Changes are the same ones the track list makes (volume, mute,
 import tkinter as tk
 
 from . import instruments, rack, studio
+from .gui import mix
 
 STRIP_W = 96
 FADER_H = 225
@@ -47,11 +48,11 @@ class MixerView:
         for i, t in enumerate(page.p.tracks):
             sel = i == a.studio_selected
             col = track_color(i, t)
-            strip = tk.Frame(row, bg=c["card2"] if sel else c["entry"], width=STRIP_W, height=STRIP_H, highlightthickness=1,
+            strip = tk.Frame(row, bg=mix(c["card2"], col, 0.2) if sel else mix(c["entry"], col, 0.08), width=STRIP_W, height=STRIP_H, highlightthickness=1,
                              highlightbackground=col if sel else c["line"])
             strip.pack(side="left", fill="y", padx=(0, 6))
             strip.pack_propagate(False)
-            tk.Frame(strip, bg=col, height=4).pack(fill="x")
+            tk.Frame(strip, bg=col, height=7 if sel else 4).pack(fill="x")
             name = tk.Label(strip, text=t.name if len(t.name) <= 11 else t.name[:10] + "…", font=a.f_button, bg=strip["bg"],
                             fg=c["text"], cursor="hand2")
             name.pack(pady=(6, 0))

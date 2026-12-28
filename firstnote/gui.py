@@ -147,18 +147,43 @@ THEMES = {
     "carbon": dict(bg="#101112", card="#191b1d", card2="#222527", text="#eceeef", muted="#8e969a",           # carbon fibre: neutral black-grey with a hot orange accent
                    accent="#ff7a1a", accent2="#ffc247", line="#2b2f31", entry="#0b0c0d", rail="#141617",
                    good="#6fd08c", warn="#ffc247", bad="#ff6358", key_white="#eceeef", key_black="#141617"),
+    "lagoon": dict(bg="#0a1518", card="#10222a", card2="#17323b", text="#e4f3f6", muted="#7ea6ae",           # lagoon: deep sea-green with a bright cyan and a coral second colour
+                   accent="#33cfff", accent2="#ff9a6b", line="#1f3f49", entry="#071013", rail="#0d1c22",
+                   good="#5fe0a8", warn="#ffc66b", bad="#ff6f6a", key_white="#e4f3f6", key_black="#0d1c22"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
 }
 
 
+LIGHT_LOOKS = {"light", "sand", "rose", "mint", "sky", "peach", "lavender", "copper", "linen", "tide", "dawn", "honey", "opal", "glacier", "coral", "sage", "slate", "paper"}
+
+
+def look_for_hour(prefs, hour):
+    """The look that fits the time of day: a light look from 7 in the morning to 7 in the evening, a dark one otherwise.
+    It uses the light and dark looks you used last (Ctrl+T remembers them), else the plain Light and Dark."""
+    now = prefs.get("theme", "dark")
+    if 7 <= hour < 19:
+        return now if now in LIGHT_LOOKS else (prefs.get("light_look") if prefs.get("light_look") in LIGHT_LOOKS else "light")
+    return now if now not in LIGHT_LOOKS else (prefs.get("dark_look") if prefs.get("dark_look") in THEMES and prefs.get("dark_look") not in LIGHT_LOOKS else "dark")
+
+
+def accent_pair(prefs):
+    """The two accent colours in use: your own custom colours or a colour scheme you picked, otherwise the two colours of the look itself.
+    Returns (main, second, came_from_the_look)."""
+    from . import settings
+    name = prefs.get("palette", "signal")
+    if name == "custom" or prefs.get("palette_pick"):
+        return (*settings.palette_colors(prefs), False)
+    look = THEMES.get(prefs.get("theme", "dark"), THEMES["dark"])
+    return look["accent"], look["accent2"], True
+
+
 def make_colors(prefs):
     """The colours for the chosen theme (dark or light) and colour scheme."""
-    from . import settings
     c = dict(THEMES.get(prefs.get("theme", "dark"), THEMES["dark"]))
-    accent, accent2 = settings.palette_colors(prefs)
-    if prefs.get("theme") == "light":          # a little deeper so text and thin lines stay readable on white
+    accent, accent2, from_look = accent_pair(prefs)
+    if prefs.get("theme") == "light" and not from_look:          # a picked scheme gets a little deeper so text and thin lines stay readable on white
         accent, accent2 = mix(accent, "#000000", 0.2), mix(accent2, "#000000", 0.14)
     c["accent"], c["accent2"] = accent, accent2
     c["on_accent"] = on_colour(accent)
@@ -501,6 +526,8 @@ class App:
         self._ui_queue = queue.Queue()
         self.lib_path = Library().path
         self.prefs = settings.load()
+        if self.prefs.get("follow_clock"):                  # the look follows the time of day (see Settings > Comfort)
+            self.prefs["theme"] = look_for_hour(self.prefs, time.localtime().tm_hour)
         self.c = make_colors(self.prefs)
         self.contour = ""
         self.wave_phase = 0.0
@@ -517,7 +544,7 @@ class App:
         self.project = None            # the Studio song (made when the Studio page first opens)
         self.studio = None
         root.title(f"FirstNote Studio {__version__}")
-        set_window_icon(root, *settings.palette_colors(self.prefs))
+        set_window_icon(root, *accent_pair(self.prefs)[:2])
         root.geometry(clean_geometry(self.prefs.get("window"), root.winfo_screenwidth(), root.winfo_screenheight()) or "1060x760")
         root.minsize(1040, 740)
         root.protocol("WM_DELETE_WINDOW", self.quit)
@@ -658,7 +685,7 @@ class App:
         """The logo in the top bar. On a Mac it is drawn with vector lines (sharp on Retina screens, see logo.py); elsewhere it is a
         picture made at exactly the size shown from the 512 px artwork, so it is never stretched or thinned out."""
         from . import icon, settings
-        accent, accent2 = settings.palette_colors(self.prefs)
+        accent, accent2 = accent_pair(self.prefs)[:2]
         self.header_icon = None
         if sys.platform == "darwin":
             return
@@ -671,7 +698,7 @@ class App:
         """A small logo of exactly size x size pixels for any page. On a Mac it is drawn as vector shapes (sharp on Retina screens);
         elsewhere it is a picture rendered at exactly this size (never a bigger picture shrunk by dropping pixels, which looks pixelated)."""
         from . import icon, settings
-        accent, accent2 = settings.palette_colors(self.prefs)
+        accent, accent2 = accent_pair(self.prefs)[:2]
         cv = tk.Canvas(parent, width=size, height=size, bg=bg, bd=0, highlightthickness=0)
         cv.logo_image = None
         if sys.platform == "darwin":
@@ -685,7 +712,7 @@ class App:
     def refresh_icon(self):
         """Repaint the window icon and the header icon in the current colours."""
         from . import settings
-        set_window_icon(self.root, *settings.palette_colors(self.prefs))
+        set_window_icon(self.root, *accent_pair(self.prefs)[:2])
         self._make_header_icon()
         self.draw_header()
 
@@ -1775,7 +1802,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("Ink", "ink"), ("Neon", "neon"), ("Paper", "paper"), ("Carbon", "carbon"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("Ink", "ink"), ("Neon", "neon"), ("Paper", "paper"), ("Carbon", "carbon"), ("Lagoon", "lagoon"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))
@@ -1786,6 +1813,7 @@ class App:
                          "FirstNote Studio is open)", "small", wraplength=640).pack(anchor="w", pady=(14, 6))
         from . import settings
         samples = [(name, label, a1, a2) for name, (label, a1, a2) in settings.PALETTES.items()]
+        samples.insert(0, ("look", "From the look", *accent_pair({**self.prefs, "palette_pick": False, "palette": "signal"})[:2]))
         samples.append(("custom", "Custom", *settings.palette_colors({**self.prefs, "palette": "custom"})))
         for start in range(0, len(samples), 5):               # five to a row so the page never gets wider than the window
             swatches = tk.Frame(look, bg=c["card"])
@@ -1815,6 +1843,10 @@ class App:
         tk.Checkbutton(comfort, text="Keep the header still (no moving wave)", variable=self.calm_var, command=self.toggle_calm_header,
                        font=self.f_small, bg=c["card"], fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
                        activeforeground=c["text"], highlightthickness=0).pack(anchor="w", pady=(8, 0))
+        self.clock_var = tk.BooleanVar(value=bool(self.prefs.get("follow_clock")))
+        tk.Checkbutton(comfort, text="Light look by day, dark look at night (follows the clock)", variable=self.clock_var, command=self.toggle_follow_clock,
+                       font=self.f_small, bg=c["card"], fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
+                       activeforeground=c["text"], highlightthickness=0).pack(anchor="w", pady=(2, 0))
         self.label(comfort, "How much room the cards have", "small").pack(anchor="w", pady=(10, 4))
         self.density_choice = tk.StringVar(value=self.prefs.get("density", "normal") if self.prefs.get("density") in DENSITIES else "normal")
         self.segment(comfort, [("snug", "Snug"), ("normal", "Normal"), ("roomy", "Roomy")],
@@ -1920,7 +1952,10 @@ class App:
         cell.pack(side="left", padx=(0, 10))
         cv = tk.Canvas(cell, width=64, height=44, bg=c["card"], highlightthickness=0, cursor="hand2")
         cv.pack()
-        chosen = self.prefs.get("palette", "violet") == name
+        if name == "look":
+            chosen = not self.prefs.get("palette_pick") and self.prefs.get("palette") != "custom"
+        else:
+            chosen = bool(self.prefs.get("palette_pick")) and self.prefs.get("palette") == name or (name == "custom" and self.prefs.get("palette") == "custom")
         rounded(cv, 2, 2, 62, 42, 12, fill=c["text"] if chosen else c["card"], outline=c["text"] if chosen else c["line"])
         for i in range(8):                                    # a two-colour gradient inside the ring
             cv.create_rectangle(6 + i * 6.5, 7, 12.5 + i * 6.5, 37, fill=mix(a1, a2, i / 7), outline="")
@@ -1929,7 +1964,10 @@ class App:
 
     def set_palette(self, name):
         from . import settings
-        self.prefs["palette"] = name
+        if name == "look":
+            self.prefs["palette_pick"], self.prefs["palette"] = False, "signal"
+        else:
+            self.prefs["palette_pick"], self.prefs["palette"] = True, name
         settings.save(self.prefs)
         self.c = make_colors(self.prefs)
         self.build()
@@ -2254,8 +2292,7 @@ class App:
     def flip_light_dark(self):
         """Ctrl+T: switch between a dark look and a light look (it remembers the one you came from)."""
         now = self.prefs.get("theme", "dark")
-        light = {"light", "sand", "rose", "mint", "sky", "peach", "lavender", "copper", "linen", "tide", "dawn", "honey", "opal", "glacier", "coral", "sage", "slate", "paper"}
-        if now in light:
+        if now in LIGHT_LOOKS:
             self.prefs["light_look"] = now
             self.set_theme(self.prefs.get("dark_look") or "dark")
         else:
@@ -2355,6 +2392,19 @@ class App:
             pass
         self.apply_text_size()
         self.build()
+
+    def toggle_follow_clock(self):
+        from . import settings
+        self.prefs["follow_clock"] = bool(self.clock_var.get())
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass
+        if self.prefs["follow_clock"]:
+            want = look_for_hour(self.prefs, time.localtime().tm_hour)
+            if want != self.prefs.get("theme"):
+                self.set_theme(want)
+                self.set_status(f"The {want.capitalize()} look fits the time of day. It changes each time FirstNote Studio starts.")
 
     def toggle_calm_header(self):
         from . import settings
@@ -2547,7 +2597,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 388 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 394 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",

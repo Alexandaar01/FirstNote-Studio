@@ -365,6 +365,10 @@ def variants(notes, rng):
     out["the fifth and tenth notes swapped"] = _rebuild(base[:4] + [base[9]] + base[5:9] + [base[4]] + base[10:])
     out["the tune with its thirteenth note repeated"] = _rebuild(base[:13] + [base[12]] + base[13:])
     out["every note a twenty-second of a beat longer"] = _rebuild([(p, d + 0.045) for p, d in base])
+    # harder ones (added in 0.66.0)
+    out["the sixth and ninth notes swapped"] = _rebuild(base[:5] + [base[8]] + base[6:8] + [base[5]] + base[9:])
+    out["the tune with its fourteenth note repeated"] = _rebuild(base[:14] + [base[13]] + base[14:])
+    out["every note a twenty-third of a beat longer"] = _rebuild([(p, d + 0.043) for p, d in base])
     return out
 
 

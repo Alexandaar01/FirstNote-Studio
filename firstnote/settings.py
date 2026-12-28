@@ -21,6 +21,8 @@ DEFAULTS = {
     "theme": "dark",                   # "dark", "studio" (graphite grey), "midnight" (deep navy) or "light"
     "look": 15,                        # which design the saved colours were picked for (15 = the 0.15 look)
     "palette": "signal",               # colour scheme: a name from PALETTES, or "custom"
+    "follow_clock": False,             # True: a light look by day and a dark look at night (checked when the app starts)
+    "palette_pick": False,             # True once you pick a colour scheme yourself; until then every look uses its own two colours
     "custom_accent": "#2ee6a8",        # the two colours used when palette is "custom"
     "custom_accent2": "#5b8cff",
     "learn": {},                       # ear-training scores (how many answers were right), kept on this computer
@@ -78,6 +80,8 @@ def load(file=None):
             if saved.get("palette", "violet") == "violet":
                 saved["palette"] = "signal"
             saved["look"] = 15
+        if "palette_pick" not in saved:           # from before looks had their own colours: a scheme other than the default was a choice, so keep it
+            saved["palette_pick"] = saved.get("palette", "signal") not in ("signal",)
         return {**DEFAULTS, **saved}
     except (OSError, ValueError):
         return dict(DEFAULTS)
