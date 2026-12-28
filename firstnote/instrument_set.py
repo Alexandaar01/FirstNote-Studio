@@ -723,6 +723,19 @@ NEW = {
                   presets={"Soft": dict(spectrum=[1, .2, .1]), "Plain": dict(vibrato=None), "Long": dict(decay=0.5, floor=0.6)}),
     "analog_strings": _voice("Strings", "Analog strings", 50, spectrum="saw", floor=1.0, decay=0.0, attack=0.25, release=0.55, unison=[-11, -4, 4, 11], open=(1.4, 4, 0.2), tremolo=(4.5, 0.06),
                   presets={"Slow": dict(attack=0.55), "Tight": dict(attack=0.06), "Warm": dict(open=(0.9, 3, 0.25))}),
+    # ---- added in 0.56.0
+    "virginal": _voice("Keys", "Virginal", 6, spectrum="saw", decay=3.8, bright=0.7, attack=0.002, release=0.05, noise=0.1, noise_decay=110, floor=0.0, body="wood", body_mix=0.35,
+                  presets={"Soft": dict(bright=1.1), "Bright": dict(bright=0.35), "Long": dict(decay=2.2)}),
+    "portative_organ": _voice("Keys", "Portative organ", 20, spectrum=[1, .3, .15, .08], floor=1.0, decay=0.0, attack=0.04, release=0.1, breath=0.015, vibrato=(5.0, 4, 0.4),
+                  presets={"Plain": dict(vibrato=None), "Bright": dict(spectrum=[1, .6, .4, .25]), "Slow": dict(attack=0.15)}),
+    "folk_bass": _voice("Bass", "Folk bass", 32, spectrum=[1, .5, .25, .1], decay=1.4, bright=0.6, floor=0.0, attack=0.006, release=0.12, noise=0.06, noise_decay=90,
+                  presets={"Short": dict(decay=2.6), "Long": dict(decay=0.8), "Warm": dict(spectrum=[1, .25, .08])}),
+    "synth_flute": _voice("Woodwinds", "Synth flute", 73, spectrum=[1, .08, .04], floor=1.0, decay=0.0, attack=0.06, release=0.14, vibrato=(5.2, 8, 0.4), breath=0.06,
+                  presets={"Airy": dict(breath=0.15), "Pure": dict(breath=0.01), "Slow": dict(attack=0.18)}),
+    "formant_lead": _voice("Synth leads", "Formant lead", 85, spectrum="saw", floor=1.0, decay=0.0, attack=0.02, release=0.12, formants=[(700, 140, 1.0), (1200, 180, 0.7), (2600, 250, 0.3)], vibrato=(5.5, 10, 0.3),
+                  presets={"Soft": dict(attack=0.08), "Plain": dict(vibrato=None), "Bright": dict(formants=[(900, 160, 1.0), (1600, 200, 0.8), (2900, 250, 0.4)])}),
+    "vocoder_pad": _voice("Synth pads", "Vocoder pad", 91, spectrum="saw", floor=1.0, decay=0.0, attack=0.45, release=0.9, unison=[-10, 0, 10], formants=[(500, 160, 1.0), (1500, 220, 0.6), (2500, 260, 0.35)],
+                  presets={"Slow": dict(attack=0.9), "Wide": dict(unison=[-20, -7, 7, 20]), "Soft": dict(attack=0.7)}),
 }
 
 # Sound groups, in the order the sound browser shows them.
