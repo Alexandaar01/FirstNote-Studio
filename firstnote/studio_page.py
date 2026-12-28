@@ -1354,6 +1354,7 @@ class StudioPage:
                  ("Unmute" if t.mute else "Mute", lambda: self.flip(t, "mute")),
                  ("Unsolo" if t.solo else "Solo", lambda: self.flip(t, "solo")),
                  ("Reset volume", lambda: self.reset_volume(t)),
+                 ("Make the other tracks as loud as this one", lambda: self.match_to(k)) if len(self.p.tracks) > 1 else False,
                  ("Track colour", clean_menu([(("• " if t.color == j else "") + COLOR_NAMES[j], lambda j=j: self.set_color(t, j)) for j in range(len(TRACK_COLORS))]
                                              + [None, ("The usual colour", lambda: self.set_color(t, -1)) if t.color >= 0 else False])),
                  ("Pan left", lambda: self.pan_to(t, -1.0)) if t.pan > -0.99 else False,
@@ -1361,6 +1362,10 @@ class StudioPage:
                  ("Pan right", lambda: self.pan_to(t, 1.0)) if t.pan < 0.99 else False,
                  None,
                  ("Freeze into a recording (the original is muted)", lambda: self.freeze(k)) if t.kind in ("melody", "drums") else False,
+                 ("Add space (reverb)", clean_menu([(name, lambda n=name: self.add_space(t, n)) for name in studio.SPACES]
+                                                  + [None, ("Take the reverb and echo off", lambda: self.remove_space(t)) if any(e.get("type") in ("reverb", "echo") for e in t.rack) else False])),
+                 ("Copy these effects to every other track", lambda: self.copy_effects(k)) if t.rack and len(self.p.tracks) > 1 else False,
+                 ("Take every effect off every track", self.clear_effects) if any(x.rack for x in self.p.tracks) else False,
                  ("Move up", lambda: self.move(k, -1)) if k > 0 else False,
                  ("Move down", lambda: self.move(k, +1)) if k < len(self.p.tracks) - 1 else False,
                  None]
@@ -2340,6 +2345,55 @@ class StudioPage:
         mono = studio.mono_loss_db(studio.render_stereo(self.p))
         mono_text = "" if mono is None else (f" In mono it gets {mono:.1f} dB quieter, which is fine." if mono < 3.0 else f" In mono it gets {mono:.1f} dB quieter, so parts may fade on a phone speaker: try the Spread button less or keep key tracks near the middle.")
         self.app.set_status(f"Tone: {shares[0] * 100:.0f}% bass, {shares[1] * 100:.0f}% middle, {shares[2] * 100:.1f}% treble: {studio.tone_words(shares)}.{mono_text}")
+
+    def match_to(self, k):
+        self.edit()
+        n = studio.match_loudness_to_track(self.p, k)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("The other tracks are already about as loud as this one (or this track is silent).")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Moved {n} fader{'s' if n != 1 else ''} so the other tracks are about as loud as {self.p.tracks[k].name}. Undo brings them back.")
+
+    def add_space(self, t, name):
+        self.edit()
+        if not studio.add_space(t, name):
+            self.app.studio_undo.pop()
+            self.app.set_status("The effects rack is full (10 effects). Take one off in Effects rack first.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"{t.name} now has a {name.lower()} reverb at the end of its rack. Press Play to hear it; open Effects rack to change it.")
+
+    def remove_space(self, t):
+        self.edit()
+        n = studio.remove_space(t)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("There was no reverb or echo to take off.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Took {n} space effect{'s' if n != 1 else ''} off {t.name}.")
+
+    def copy_effects(self, k):
+        self.edit()
+        n = studio.copy_effects_to_all(self.p, k)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("Every track already has these effects.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Gave {n} other track{'s' if n != 1 else ''} the same effects as {self.p.tracks[k].name}. Undo brings the old ones back.")
+
+    def clear_effects(self):
+        self.edit()
+        n = studio.clear_all_effects(self.p)
+        if not n:
+            self.app.studio_undo.pop()
+            self.app.set_status("No track has any effects.")
+            return
+        self.app.show_page("studio")
+        self.app.set_status(f"Took {n} effect{'s' if n != 1 else ''} off the tracks (the master effects stay). Undo brings them back.")
 
     def duck(self, t):
         self.edit()
