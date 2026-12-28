@@ -131,6 +131,9 @@ THEMES = {
     "moss": dict(bg="#141711", card="#1d211a", card2="#272c22", text="#e9eddc", muted="#9aa389",           # a deep forest floor: dark olive with lime and amber
                  accent="#b6d94c", accent2="#e3b252", line="#31372a", entry="#10130d", rail="#191d15",
                  good="#9bd86a", warn="#f0c35a", bad="#f0806b", key_white="#e9eddc", key_black="#191d15"),
+    "coral": dict(bg="#fbf1ec", card="#fffaf7", card2="#f6e6de", text="#2b1b17", muted="#8a6a60",           # a soft light look: warm cream with coral and teal
+                  accent="#e0553f", accent2="#1f9a96", line="#ecd4c9", entry="#fdf6f2", rail="#f8ebe4",
+                  good="#3b9a63", warn="#c2830a", bad="#cc3347", key_white="#ffffff", key_black="#3a2420"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -342,7 +345,8 @@ class NavItem(tk.Canvas):
         if self.on:
             self.create_rectangle(0, 10, 3, 30, fill=c["accent"], outline="")
         draw_glyph(self, self.key, 24, 20, 8, c["accent"] if self.on else colour)
-        self.create_text(46, 20, text=self.label, anchor="w", fill=colour, font=self.app.f_body)
+        if not self.app.prefs.get("slim_rail"):
+            self.create_text(46, 20, text=self.label, anchor="w", fill=colour, font=self.app.f_body)
 
 
 class FlatScrollbar(tk.Canvas):
@@ -428,6 +432,7 @@ class App:
 
         self.apply_text_size()
 
+        self.status_log = []           # the last messages shown in the bar at the bottom (Settings > Comfort > Recent messages)
         self.query = tk.StringVar()
         self.status_text = tk.StringVar(value="Ready. Your music stays on this computer.")
         self.header_icon = None
@@ -457,7 +462,7 @@ class App:
         self._workspace = False
         body = self.body = tk.Frame(self.root, bg=c["bg"])
         body.pack(fill="both", expand=True)
-        self.sidebar = tk.Frame(body, bg=c["rail"], width=200)
+        self.sidebar = tk.Frame(body, bg=c["rail"], width=self.rail_width())
         self.sidebar.pack(side="left", fill="y")
         self.sidebar.pack_propagate(False)
         self.rail_line = tk.Frame(body, bg=c["line"], width=1)
@@ -470,8 +475,8 @@ class App:
             item = NavItem(self.sidebar, self, key, label, self.show_page)
             item.pack(fill="x", padx=10, pady=1)
             self.nav[key] = item
-        tk.Label(self.sidebar, text="●  LOCAL ONLY\nYour music stays on\nthis computer.", justify="left", anchor="w",
-                 font=self.f_small, bg=c["rail"], fg=c["muted"]).pack(side="bottom", anchor="w", padx=16, pady=14)
+        tk.Label(self.sidebar, text="●" if self.prefs.get("slim_rail") else "●  LOCAL ONLY\nYour music stays on\nthis computer.", justify="left", anchor="w",
+                 font=self.f_small, bg=c["rail"], fg=c["muted"]).pack(side="bottom", anchor="w", padx=22 if self.prefs.get("slim_rail") else 16, pady=14)
 
         # The page area scrolls when a page is taller than the window.
         outer = self.outer = tk.Frame(body, bg=c["bg"])
@@ -498,8 +503,10 @@ class App:
 
         status = tk.Frame(self.root, bg=c["card"])
         status.pack(fill="x", side="bottom")
-        tk.Label(status, textvariable=self.status_text, anchor="w", font=self.f_small,
-                 bg=c["card"], fg=c["muted"], padx=16, pady=6).pack(side="left", fill="x", expand=True)
+        bar = tk.Label(status, textvariable=self.status_text, anchor="w", font=self.f_small, cursor="hand2",
+                       bg=c["card"], fg=c["muted"], padx=16, pady=6)
+        bar.pack(side="left", fill="x", expand=True)
+        bar.bind("<Button-1>", lambda e: self.show_messages())                    # click the bar to read the last messages again
         self.progress = tk.Canvas(status, width=180, height=6, bg=c["line"], highlightthickness=0)
         self.progress.pack(side="right", padx=16)
         self.show_page(self.page_name)
@@ -1608,7 +1615,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("Tide", "tide"), ("Dawn", "dawn"), ("Storm", "storm"), ("Cedar", "cedar"), ("Honey", "honey"), ("Aurora", "aurora"), ("Opal", "opal"), ("Mocha", "mocha"), ("Glacier", "glacier"), ("Moss", "moss"), ("Coral", "coral"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))
@@ -1648,7 +1655,12 @@ class App:
         tk.Checkbutton(comfort, text="Keep the header still (no moving wave)", variable=self.calm_var, command=self.toggle_calm_header,
                        font=self.f_small, bg=c["card"], fg=c["text"], selectcolor=c["card2"], activebackground=c["card"],
                        activeforeground=c["text"], highlightthickness=0).pack(anchor="w", pady=(8, 0))
-        FlatButton(comfort, "Surprise me with a look", self.surprise_look, self, kind="secondary").pack(anchor="w", pady=(8, 0))
+        crow = tk.Frame(comfort, bg=c["card"])
+        crow.pack(anchor="w", pady=(8, 0))
+        FlatButton(crow, "Surprise me with a look", self.surprise_look, self, kind="secondary").pack(side="left")
+        FlatButton(crow, "Slim or wide side rail", self.toggle_slim_rail, self, kind="secondary").pack(side="left", padx=8)
+        FlatButton(crow, "Recent messages", self.show_messages, self, kind="secondary").pack(side="left")
+        FlatButton(crow, "Shortcuts", self.show_shortcuts, self, kind="secondary").pack(side="left", padx=8)
 
         saving = self.card(self.main)
         self.label(saving, "Saving", "body").pack(anchor="w")
@@ -1843,7 +1855,12 @@ class App:
         self.copy_text(text)
 
     def set_status(self, text):
-        self.ui(lambda: self.status_text.set(text))
+        def show():
+            self.status_text.set(text)
+            if text and not text.startswith("Ready") and (not self.status_log or self.status_log[-1] != text):
+                self.status_log.append(text)
+                del self.status_log[:-30]
+        self.ui(show)
 
     def set_progress(self, done, total):
         def draw():
@@ -1965,6 +1982,8 @@ class App:
         """Ctrl (Cmd on a Mac) + O opens a file, 1-4 switch pages, Enter checks the melody you are writing."""
         mod = "Command" if sys.platform == "darwin" else "Control"
         self.root.bind(f"<{mod}-o>", lambda e: self.pick_and_check())
+        self.root.bind(f"<{mod}-b>", lambda e: self.toggle_slim_rail())
+        self.root.bind(f"<{mod}-slash>", lambda e: self.show_shortcuts())
         for key in ("plus", "equal"):
             self.root.bind(f"<{mod}-{key}>", lambda e: self.step_text_size(+1))
         self.root.bind(f"<{mod}-minus>", lambda e: self.step_text_size(-1))
@@ -2027,6 +2046,78 @@ class App:
         except (TypeError, ValueError):
             secs = 45
         return max(0, secs) * 1000
+
+    def rail_width(self):
+        """How wide the side rail is: icons only when it is slim, else wide enough for the names at the chosen text size."""
+        if self.prefs.get("slim_rail"):
+            return 58
+        return int(200 * TEXT_SIZES.get(self.prefs.get("text_size"), 1.0))
+
+    def toggle_slim_rail(self):
+        from . import settings
+        self.prefs["slim_rail"] = not self.prefs.get("slim_rail")
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass
+        self.build()
+        self.set_status("The side rail now shows icons only (Ctrl+B brings the names back)." if self.prefs["slim_rail"] else "The side rail shows names again.")
+
+    SHORTCUT_LIST = [
+        ("Everywhere", [("Ctrl+O (Cmd+O)", "Open a file to check"), ("Ctrl+1 to 9", "Go to a page (Check, Write, Studio, Record, Learn, Library, History, Help, Settings)"),
+                        ("Ctrl+plus / Ctrl+minus", "Bigger or smaller text"), ("Ctrl+B (Cmd+B)", "Slim or wide side rail"), ("Ctrl+/ (Cmd+/)", "This list of shortcuts"),
+                        ("Esc", "Leave the box you are typing in")]),
+        ("In FirstNote Studio", [("Space", "Play or stop"), ("Ctrl+Z / Ctrl+Shift+Z", "Undo / redo"), ("T", "Tap the tempo"), ("Shift+arrows", "Move the selected notes by octave or beat"),
+                                 ("Shift+drag", "Pick notes with a box"), ("Right-click", "A menu for the track, note or empty space under the pointer")]),
+        ("Write notes", [("Ctrl+Enter", "Check the melody you wrote"), ("A S D F ...", "Play the keyboard piano")]),
+    ]
+
+    def show_shortcuts(self):
+        """A window listing the keyboard shortcuts, for people who prefer the keyboard."""
+        c = self.c
+        old = getattr(self, "shortcut_win", None)
+        if old is not None:
+            try:
+                old.destroy()
+            except tk.TclError:
+                pass
+        win = self.shortcut_win = tk.Toplevel(self.root, bg=c["bg"])
+        win.title("Keyboard shortcuts")
+        win.transient(self.root)
+        body = tk.Frame(win, bg=c["card"], padx=18, pady=16)
+        body.pack(fill="both", expand=True, padx=10, pady=10)
+        self.label(body, "Keyboard shortcuts", "h2").pack(anchor="w")
+        for title, rows in self.SHORTCUT_LIST:
+            self.label(body, title, "small").pack(anchor="w", pady=(10, 2))
+            for keys, what in rows:
+                row = tk.Frame(body, bg=c["card"])
+                row.pack(fill="x", pady=1)
+                tk.Label(row, text=keys, width=24, anchor="w", font=self.f_mono, bg=c["card"], fg=c["accent"]).pack(side="left")
+                tk.Label(row, text=what, anchor="w", font=self.f_small, bg=c["card"], fg=c["text"], wraplength=420, justify="left").pack(side="left")
+        FlatButton(body, "Close", win.destroy, self, kind="secondary").pack(anchor="e", pady=(12, 0))
+        win.bind("<Escape>", lambda e: win.destroy())
+
+    def show_messages(self):
+        """A window with the last messages from the bar at the bottom, newest first (they vanish from the bar when the next one arrives)."""
+        c = self.c
+        old = getattr(self, "messages_win", None)
+        if old is not None:
+            try:
+                old.destroy()
+            except tk.TclError:
+                pass
+        win = self.messages_win = tk.Toplevel(self.root, bg=c["bg"])
+        win.title("Recent messages")
+        win.transient(self.root)
+        body = tk.Frame(win, bg=c["card"], padx=18, pady=16)
+        body.pack(fill="both", expand=True, padx=10, pady=10)
+        self.label(body, "Recent messages", "h2").pack(anchor="w")
+        box = tk.Text(body, width=80, height=14, font=self.f_small, bg=c["entry"], fg=c["text"], relief="flat", highlightthickness=0, wrap="word")
+        box.pack(fill="both", expand=True, pady=(8, 0))
+        box.insert("1.0", "\n\n".join(reversed(self.status_log)) or "Nothing yet: messages from the bar at the bottom collect here.")
+        box.config(state="disabled")
+        FlatButton(body, "Close", win.destroy, self, kind="secondary").pack(anchor="e", pady=(12, 0))
+        win.bind("<Escape>", lambda e: win.destroy())
 
     def apply_text_size(self):
         """Make every font the size chosen in Settings > Comfort (the fonts are shared, so the whole window follows)."""
@@ -2234,7 +2325,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 358 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 364 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",
