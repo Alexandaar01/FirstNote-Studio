@@ -449,6 +449,17 @@ def chord_name(pitches):
     return best[1] if best else None
 
 
+def bar_chords(t, first_bar, count):
+    """The chord each bar spells out, for `count` bars from `first_bar`: a list of names like 'C major' (None for a bar with no chord the
+    app knows, or with fewer than three different notes). All the notes that sound at any time in the bar count together."""
+    out = []
+    for bar in range(first_bar, first_bar + count):
+        lo, hi = bar * 16, bar * 16 + 16
+        pitches = [n[1] for n in t.notes if n[0] < hi and n[0] + n[2] > lo]
+        out.append(chord_name(pitches) if pitches else None)
+    return out
+
+
 def song_facts(p):
     """One plain sentence about the song: length in bars and seconds, tempo, tracks, notes and the best guess of the key."""
     seconds = p.steps * 60.0 / p.bpm / 4

@@ -802,3 +802,10 @@ def test_normalize_all_brings_every_recording_to_the_same_peak():
     p = studio.Project(120, 2, [quiet, loud, studio.Track("M", "melody")])
     assert studio.normalize_all(p) == 2
     assert abs(float(np.abs(quiet.audio).max()) - float(np.abs(loud.audio).max())) < 1e-3
+
+
+def test_bar_chords_name_the_chord_of_each_bar():
+    t = studio.Track("M", "melody", notes=[[0, 60, 4], [4, 64, 4], [8, 67, 4], [16, 62, 4], [20, 65, 4], [24, 69, 4], [32, 60, 2]])
+    names = studio.bar_chords(t, 0, 3)
+    assert names[0] == "C major" and names[1] == "D minor" and names[2] is None        # bar 3 has one note only
+    assert studio.bar_chords(studio.Track("E", "melody", notes=[]), 0, 2) == [None, None]
