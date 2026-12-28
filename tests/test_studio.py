@@ -967,3 +967,8 @@ def test_suggesting_a_master_and_comparing_with_a_reference():
     text = studio.compare_with_reference(0.5 * mid, low_heavy)
     assert "less bass" in text
     assert studio.compare_with_reference(np.zeros(100), mid) is None
+
+
+def test_punch_words_describe_how_much_the_song_breathes():
+    assert "squashed" in studio.punch_words(-1, -5) and "controlled" in studio.punch_words(-1, -9) and "room to breathe" in studio.punch_words(-1, -16)
+    assert studio.punch_words(None, None) == ""

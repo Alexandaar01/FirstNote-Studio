@@ -2324,7 +2324,7 @@ class StudioPage:
             return
         peak, avg = studio.song_loudness(self.p)
         self.app.set_status("The song is silent." if avg is None else
-                            f"The song averages {avg:.1f} dB and peaks at {peak:.1f} dB: {studio.loudness_words(avg)}.")
+                            f"The song averages {avg:.1f} dB and peaks at {peak:.1f} dB: {studio.loudness_words(avg)}. {studio.punch_words(peak, avg)}")
 
     def song_tone(self):
         if studio.is_empty(self.p):

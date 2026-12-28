@@ -1691,6 +1691,18 @@ def loudness_words(avg_db):
     return "quiet (the Streaming choice in Settings > Saving WAV files lifts it)"
 
 
+def punch_words(peak_db, avg_db):
+    """What the gap between the peaks and the average says about how much the song breathes (its 'crest')."""
+    if peak_db is None or avg_db is None:
+        return ""
+    gap = peak_db - avg_db
+    if gap < 6:
+        return f"The peaks are only {gap:.0f} dB above the average, so it is squashed and may sound tiring."
+    if gap < 12:
+        return f"The peaks are {gap:.0f} dB above the average: punchy but controlled."
+    return f"The peaks are {gap:.0f} dB above the average, so it keeps a lot of punch and room to breathe."
+
+
 def song_loudness(p, sr=SR):
     """(peak dB, average dB) of the song as it would be saved as a WAV file now."""
     return loudness_db(render_stereo(p, sr))

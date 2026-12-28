@@ -670,6 +670,19 @@ NEW = {
                          presets={"Plain": dict(vibrato=None), "Soft": dict(spectrum=[1, .0, .3, .0, .15]), "Wobbly": dict(vibrato=(5.0, 25, 0.1))}),
     "hulusi": _voice("Woodwinds", "Hulusi", 71, spectrum=[1, 0, .5, 0, .3, 0, .15], floor=1.0, decay=0.0, attack=0.07, release=0.15, vibrato=(5.0, 9, 0.4), breath=0.07, formants=[(900, 450, 1.0)],
                      presets={"Airy": dict(breath=0.15), "Pure": dict(breath=0.02), "Slow": dict(attack=0.18)}),
+    # ---- added in 0.52.0
+    "twelve_string": _string("Guitars and plucked", "Twelve-string guitar", 25, 3.2, 0.28, "guitar", pick=0.2, body_mix=0.6, courses=[(7, 0.9), (-5, 0.8)],
+                             presets={"Soft": dict(soft=0.45), "Bright": dict(soft=0.1), "Long": dict(ring=4.5)}),
+    "tine_piano": _voice("Keys", "Tine piano", 4, ratios=[1, 2.0, 3.0, 4.0, 6.0], spectrum=[1, .5, .25, .12, .06], decay=2.6, bright=0.5, floor=0.0, attack=0.002, release=0.25, tremolo=(4.0, 0.08),
+                         presets={"Soft": dict(bright=0.25), "Bright": dict(bright=0.9), "Long": dict(decay=1.4)}),
+    "soft_brass": _voice("Brass", "Soft brass", 61, spectrum=[1, .5, .3, .15, .08], floor=1.0, decay=0.0, attack=0.12, release=0.25, open=(1.2, 5, 0.2), vibrato=(4.6, 6, 0.35), breath=0.02,
+                         presets={"Slow": dict(attack=0.3), "Tight": dict(attack=0.04), "Bright": dict(spectrum=[1, .7, .5, .3, .2])}),
+    "saw_pad": _voice("Synth pads", "Saw pad", 90, spectrum="saw", floor=1.0, decay=0.0, attack=0.5, release=0.9, unison=[-12, -4, 4, 12], open=(1.6, 4, 0.2),
+                      presets={"Slow": dict(attack=1.0), "Wide": dict(unison=[-22, -9, 9, 22]), "Soft": dict(open=(0.9, 3, 0.25))}),
+    "bass_recorder": _voice("Woodwinds", "Bass recorder", 74, spectrum=[1, .04, .08, .02], floor=1.0, decay=0.0, attack=0.07, release=0.12, vibrato=(4.8, 5, 0.4), breath=0.08,
+                            presets={"Airy": dict(breath=0.16), "Pure": dict(breath=0.02), "Slow": dict(attack=0.16)}),
+    "ice_lead": _voice("Synth leads", "Ice lead", 83, ratios=[1, 2.0, 3.0, 5.0], spectrum=[1, .5, .35, .25], floor=1.0, decay=0.0, attack=0.01, release=0.2, vibrato=(5.5, 8, 0.4),
+                       presets={"Soft": dict(spectrum=[1, .2, .1]), "Plain": dict(vibrato=None), "Bright": dict(spectrum=[1, .7, .6, .5])}),
 }
 
 # Sound groups, in the order the sound browser shows them.
