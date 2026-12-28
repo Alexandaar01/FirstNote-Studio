@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2424,3 +2424,28 @@ def test_chord_names_show_over_the_bars_when_switched_on(app):
     assert not labels or "C major" in labels
     page.toggle_chords()
     assert app.studio_chords is False
+
+
+def test_wav_loudness_setting_and_the_mixer_loudness_buttons(app, tmp_path):
+    from firstnote import studio
+    app.show_page("settings")
+    app.root.update()
+    assert app.wav_loudness() == "peak"
+    app.set_wav_loudness("streaming")
+    app._drain_ui_queue()
+    assert app.prefs["wav_loudness"] == "streaming" and app.wav_loudness() == "streaming" and "-14" in app.status_text.get()
+    app.prefs["wav_loudness"] = "nonsense"
+    assert app.wav_loudness() == "peak"                                                   # a damaged setting falls back to the usual
+    app.show_page("studio")
+    page = app.studio
+    page.p.tracks[0].notes = [[0, 60, 8], [8, 64, 8]]
+    page.song_loudness()
+    app._drain_ui_queue()
+    assert "dB" in app.status_text.get()
+    page.balance_levels()
+    app._drain_ui_queue()
+    assert "balance" in app.status_text.get().lower() or "equally" in app.status_text.get().lower()
+    page.mode.set("mixer")
+    page.set_mode()
+    app.root.update()
+    assert page.mixer is not None

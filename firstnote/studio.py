@@ -1664,9 +1664,97 @@ def quantize_notes(notes, bpm, bars):
 
 # ---------------------------------------------------------------- files out
 
-def export_wav(p, path, sr=SR):
+def loudness_db(y):
+    """(peak, average) loudness of samples in dB against full scale. The average counts only the parts that are not near-silent,
+    so a song with a long quiet tail is not made to look quiet. (None, None) for silence."""
+    y = np.asarray(y, np.float64)
+    if not y.size or float(np.abs(y).max()) < 1e-6:
+        return None, None
+    flat = y.reshape(-1) if y.ndim == 1 else y.mean(axis=1)
+    live = flat[np.abs(flat) > 10 ** (-50 / 20)]
+    avg = float(np.sqrt(np.mean(live ** 2))) if live.size else 1e-6
+    return 20 * float(np.log10(np.abs(y).max())), 20 * float(np.log10(avg + 1e-12))
+
+
+def loudness_words(avg_db):
+    """A plain-words verdict on an average loudness in dB."""
+    if avg_db is None:
+        return "The song is silent."
+    if avg_db > -9:
+        return "very loud (louder than most songs on streaming sites, which are pushed down to about -14 dB)"
+    if avg_db > -12:
+        return "loud, like many modern pop and dance songs"
+    if avg_db > -17:
+        return "about as loud as songs on streaming sites"
+    if avg_db > -23:
+        return "on the quiet side (the Streaming choice in Settings > Saving WAV files lifts it)"
+    return "quiet (the Streaming choice in Settings > Saving WAV files lifts it)"
+
+
+def song_loudness(p, sr=SR):
+    """(peak dB, average dB) of the song as it would be saved as a WAV file now."""
+    return loudness_db(render_stereo(p, sr))
+
+
+def match_loudness(out, target_db, ceiling=0.97):
+    """Bring stereo samples to an average loudness of `target_db`. Peaks that would pass `ceiling` are rounded off smoothly
+    (a soft limiter) instead of being cut flat, so it never clips. Returns the new samples."""
+    y = np.asarray(out, np.float64)
+    peak, avg = loudness_db(y)
+    if avg is None:
+        return np.asarray(out, np.float32)
+    y = y * 10 ** ((target_db - avg) / 20)
+    knee = 0.6
+    mag = np.abs(y)
+    over = mag > knee
+    y = np.where(over, np.sign(y) * (knee + (ceiling - knee) * np.tanh((mag - knee) / (ceiling - knee))), y)
+    return y.astype(np.float32)
+
+
+WAV_LOUDNESS = {"peak": None, "streaming": -14.0, "loud": -9.0}      # Settings > Saving WAV files: nothing extra, about -14 dB, about -9 dB average
+
+
+def export_wav(p, path, sr=SR, loudness=None):
+    """Save the song as a WAV file. `loudness` is None (peak just under full scale), "streaming" or "loud" (see WAV_LOUDNESS)."""
     from .audio import save_wav
-    save_wav(path, render_stereo(p, sr), sr)
+    out = render_stereo(p, sr)
+    target = WAV_LOUDNESS.get(loudness)
+    if target is not None:
+        out = match_loudness(out, target)
+    save_wav(path, out, sr)
+
+
+def track_levels(p, sr=SR):
+    """[(track, average dB of the track at volume 1)] for every audible track that makes sound."""
+    out = []
+    for t in audible(p):
+        vol = float(t.volume)
+        if vol <= 0:
+            continue
+        y = render_track(p, t, sr) / vol
+        peak, avg = loudness_db(y)
+        if avg is not None:
+            out.append((t, avg))
+    return out
+
+
+def auto_balance(p, sr=SR):
+    """Set the faders so every sounding track is about equally loud (a starting mix). The middle track keeps its usual 0.8, the others
+    move up or down to match it, and nothing goes above the top. Returns how many tracks changed."""
+    levels = track_levels(p, sr)
+    if len(levels) < 2:
+        return 0
+    mid = sorted(a for _, a in levels)[len(levels) // 2]
+    want = [(t, 0.8 * 10 ** ((mid - a) / 20)) for t, a in levels]
+    top = max(v for _, v in want)
+    shrink = 1.0 / top if top > 1.0 else 1.0
+    changed = 0
+    for t, v in want:
+        v = round(max(0.05, min(1.0, v * shrink)), 2)
+        if abs(v - t.volume) >= 0.01:
+            t.volume = v
+            changed += 1
+    return changed
 
 
 def to_midi(p, path):

@@ -81,6 +81,9 @@ THEMES = {
     "iris": dict(bg="#101322", card="#181c30", card2="#222742", text="#e8ebfa", muted="#929ab8",           # a deep indigo with bright blue-violet highlights
                  accent="#7c8cff", accent2="#4fd1ff", line="#2d3355", entry="#0c0f1c", rail="#13172a",
                  good="#4cd6a0", warn="#f5c05a", bad="#ff6f86", key_white="#e8ebfa", key_black="#13172a"),
+    "linen": dict(bg="#efe9df", card="#faf6ef", card2="#f1eadf", text="#2a2118", muted="#78695a",           # warm off-white paper with a brown-red accent
+                  accent="#b4543a", accent2="#3f7f8c", line="#ddd2c1", entry="#f6f1e8", rail="#f2ece1",
+                  good="#2f8f5b", warn="#b97800", bad="#cc3a4a", key_white="#ffffff", key_black="#2a2118"),
     "light": dict(bg="#e8eaf0", card="#ffffff", card2="#eef0f6", text="#14171f", muted="#5a6275",
                   accent="#0fa87c", accent2="#3a63e0", line="#d9dde8", entry="#f4f5f9", rail="#f6f7fa",
                   good="#1f9d63", warn="#c98500", bad="#e0384a", key_white="#ffffff", key_black="#232734"),
@@ -1337,7 +1340,7 @@ class App:
                                             initialfile="my piece.wav")
         if path:
             from . import studio
-            studio.export_wav(p, path)
+            studio.export_wav(p, path, loudness=self.wav_loudness())
             self.set_status(f"Saved {os.path.basename(path)}.")
 
     def load_midi(self):
@@ -1532,7 +1535,7 @@ class App:
                    kind="primary" if self.prefs.get("theme") == "midnight" else "secondary").pack(side="left")
         FlatButton(row, "Light", lambda: self.set_theme("light"), self,
                    kind="primary" if self.prefs.get("theme") == "light" else "secondary").pack(side="left", padx=(8, 0))
-        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("High contrast", "contrast"))
+        more = (("Forest", "forest"), ("Dusk", "dusk"), ("Sand", "sand"), ("Ocean", "ocean"), ("Rose", "rose"), ("Mint", "mint"), ("Sky", "sky"), ("Peach", "peach"), ("Lavender", "lavender"), ("Copper", "copper"), ("Slate", "slate"), ("Sage", "sage"), ("Plum", "plum"), ("Ember", "ember"), ("Iris", "iris"), ("Linen", "linen"), ("High contrast", "contrast"))
         for first in range(0, len(more), 4):                          # four looks to a row, so the page never gets wider than the window
             rowx = tk.Frame(look, bg=c["card"])
             rowx.pack(anchor="w", pady=(8, 0))
@@ -1568,6 +1571,15 @@ class App:
         self.autosave_choice = tk.StringVar(value=str(int(self.prefs.get("autosave_seconds", 45))))
         self.segment(saving, [("0", "Off"), ("30", "Every 30 seconds"), ("45", "Every 45 seconds"), ("120", "Every 2 minutes")],
                      self.autosave_choice, lambda *_: self.set_autosave(int(self.autosave_choice.get()))).pack(anchor="w")
+
+        wavs = self.card(self.main)
+        self.label(wavs, "Saving WAV files", "body").pack(anchor="w")
+        self.label(wavs, "How loud a song is when you save it as a WAV file. Streaming sites turn loud songs down to about -14 dB, so that choice "
+                         "is the safest for sharing; Loud is for songs you want to stand out. Peaks are rounded off smoothly, never cut flat.",
+                   "small", wraplength=640).pack(anchor="w", pady=(2, 8))
+        self.wav_choice = tk.StringVar(value=str(self.prefs.get("wav_loudness", "peak")))
+        self.segment(wavs, [("peak", "Just under full"), ("streaming", "Streaming (-14 dB)"), ("loud", "Loud (-9 dB)")],
+                     self.wav_choice, lambda *_: self.set_wav_loudness(self.wav_choice.get())).pack(anchor="w")
 
         upd = self.card(self.main)
         self.label(upd, "Updates and health", "body").pack(anchor="w")
@@ -1902,6 +1914,23 @@ class App:
 
     AUTOSAVE_MS = 45000
 
+    def wav_loudness(self):
+        """How loud saved WAV files are (Settings > Saving WAV files): "peak", "streaming" or "loud"."""
+        from . import studio
+        value = self.prefs.get("wav_loudness", "peak")
+        return value if value in studio.WAV_LOUDNESS else "peak"
+
+    def set_wav_loudness(self, value):
+        from . import settings, studio
+        self.prefs["wav_loudness"] = value if value in studio.WAV_LOUDNESS else "peak"
+        try:
+            settings.save(self.prefs)
+        except OSError:
+            pass
+        self.set_status({"peak": "WAV files are saved with their loudest peak just under full scale.",
+                         "streaming": "WAV files are saved at about -14 dB average loudness, like songs on streaming sites.",
+                         "loud": "WAV files are saved loud, at about -9 dB average."}[self.prefs["wav_loudness"]])
+
     def autosave_ms(self):
         """How often the Studio copies unsaved work (Settings > Saving), in milliseconds; 0 means never."""
         try:
@@ -2080,7 +2109,7 @@ class App:
         ("Making a song in FirstNote Studio", [
             "FirstNote Studio is a small song maker. Click notes into the piano roll, pick a sound for each track, fill the drum "
             "grid (or pick a preset), and press Play.",
-            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 292 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
+            "Press Sounds... above the editor (or click the sound name on a track) to open the sound browser: 298 instruments, 500+ presets, with a search box. Press Design a sound... there to shape your own.",
             "Tune opens knobs for tuning (octave, semitones, fine tune, attack, release, tone). Rack is the effects rack for that track (29 effects, including Denoise, Auto-tune with a key finder and pitch graph, Harmonizer, Robot voice, Vocoder, Gater, Octaver, Auto-wah and Resonator; up to 10 in a row, each with its own knobs, on/off dot and presets), and Master effects is the same rack for the whole song. Comp takes... (when you have two or more recordings) lets you pick the best bar from each take. Presets... opens the Preset menu: 815 factory presets for sounds, effects, effect chains, track setups, master chains, beats and kits, with search and favourites, and you can save your own. Double-click a knob to reset it. Each track has its own colour, and the little meter next to the clock shows how loud the song is while it plays.",
             "Record a take opens the Record page. It has a mic setup panel (pick the input, set the gain, test the level, use the tuner, count-in and click) and a list of your takes; nothing records until you click Record, and a red banner shows while the microphone is on. Then choose Use in Studio (it becomes an audio track) or Turn into notes (your hum becomes a melody you can edit). Right-click a take for clean-up and mic chains.",
             "Pan places each track left or right (mixer strip, Inspector or right-click), and the Volume lane button under the track list opens a volume lane above the piano roll you draw on (click to add points, drag to move, right-click for fade in, fade out and duck). Right-click a track, a note, a mixer strip or a recording for the quick menus (rename, duplicate, humanize, quantize, denoise, normalize, fade, trim, louder, quieter, repeat to fill the song, split). Inspector shows the picked track on the right in a wide window. Settings has Dark, Studio grey, Midnight, Forest and Light looks.",
