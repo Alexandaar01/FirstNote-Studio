@@ -1822,6 +1822,77 @@ def song_tone(p, sr=SR):
     return tone_shares(render_stereo(p, sr), sr)
 
 
+def stereo_width(y):
+    """How much the two sides of a stereo mix differ: the correlation between left and right (1 = the same on both sides, 0 = unrelated,
+    negative = partly upside-down copies). None for silence or a mono array."""
+    y = np.asarray(y, np.float64)
+    if y.ndim != 2 or y.shape[1] != 2:
+        return None
+    l, r = y[:, 0], y[:, 1]
+    denom = float(np.sqrt(np.sum(l * l) * np.sum(r * r)))
+    if denom < 1e-9:
+        return None
+    return float(np.sum(l * r) / denom)
+
+
+def width_words(corr):
+    if corr is None:
+        return "The song is silent."
+    if corr > 0.98:
+        return "the same on both sides (mono): try the Spread button or Make it sound wide for a roomier sound"
+    if corr > 0.6:
+        return "gently wide: the sides differ a little"
+    if corr > 0.0:
+        return "nicely wide"
+    return "very wide, even partly out of phase: check it in mono (Check the tone)"
+
+
+def section_loudness(p, y, sr=SR):
+    """[(part name, bars, average dB)] for each named part of the song, measured in the mix `y`. Parts that are silent or too short are left out."""
+    out = []
+    parts = sorted(p.sections)
+    for k, (bar, name) in enumerate(parts):
+        end = parts[k + 1][0] if k + 1 < len(parts) else p.bars
+        a, b = int(bar * 16 * p.step_seconds * sr), int(end * 16 * p.step_seconds * sr)
+        seg = y[a:b]
+        if len(seg) < sr // 2:
+            continue
+        avg = loudness_db(seg)[1]
+        if avg is not None:
+            out.append((name, end - bar, avg))
+    return out
+
+
+def mix_report(p, sr=SR):
+    """The whole mix check in plain sentences, as [(title, sentence)]: loudness, punch, tone, mono, width and the loudness of each part."""
+    mix = render_stereo(p, sr)
+    peak, avg = loudness_db(mix)
+    if avg is None:
+        return [("Silent", "The song is silent, so there is nothing to check yet.")]
+    out = [("Loudness", f"It averages {avg:.1f} dB and peaks at {peak:.1f} dB: {loudness_words(avg)}."),
+           ("Punch", punch_words(peak, avg))]
+    shares = tone_shares(mix, sr)
+    out.append(("Tone", f"{shares[0] * 100:.0f}% bass, {shares[1] * 100:.0f}% middle, {shares[2] * 100:.1f}% treble: {tone_words(shares)}."))
+    loss = mono_loss_db(mix)
+    out.append(("In mono", "no change." if loss is None or loss < 0.5 else f"it gets {loss:.1f} dB quieter" + (", which is fine." if loss < 3 else ", so parts may fade on a phone speaker.")))
+    out.append(("Width", width_words(stereo_width(mix)).capitalize() + "."))
+    parts = section_loudness(p, mix, sr)
+    if len(parts) >= 2:
+        loud, quiet = max(parts, key=lambda x: x[2]), min(parts, key=lambda x: x[2])
+        gap = loud[2] - quiet[2]
+        text = ", ".join(f"{n} {a:.0f} dB" for n, _b, a in parts) + ". "
+        text += (f"{loud[0]} is {gap:.0f} dB louder than {quiet[0]}." if gap >= 3 else "The parts are about equally loud.")
+        out.append(("Parts", text))
+    return out
+
+
+def hear_only(p, which):
+    """Solo a whole group of tracks: "drums", "melody", "audio" (recordings), or "all" to clear every solo. Returns how many tracks are heard."""
+    for t in p.tracks:
+        t.solo = which != "all" and t.kind == which
+    return sum(1 for t in audible(p))
+
+
 def suggest_master(shares, avg_db):
     """Pick one of the factory master chains for a song from its tone shares and average loudness. Returns (preset name, why in plain words)."""
     if shares is None or avg_db is None:

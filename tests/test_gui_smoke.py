@@ -2457,6 +2457,18 @@ def test_wav_loudness_setting_and_the_mixer_loudness_buttons(app, tmp_path):
     page.duck(page.p.tracks[0])
     app._drain_ui_queue()
     assert "dips" in app.status_text.get() or "no kick" in app.status_text.get()
+    page.show_mix_report()
+    app.root.update()
+    assert page.report_win is not None and page.report_win.winfo_exists()
+    page.report_win.destroy()
+    labels = [i[0] for i in page.hear_items() if i]
+    assert "Hear everything (clear every solo)" in labels and any(x.startswith("Hear only") for x in labels)
+    app._build_menu(app.root, page.hear_items())
+    page.hear_only("drums")
+    app._drain_ui_queue()
+    assert "Hearing only" in app.status_text.get() and any(t.solo for t in page.p.tracks)
+    page.hear_only("all")
+    assert not any(t.solo for t in page.p.tracks)
     page.suggest_master()
     app._drain_ui_queue()
     assert "Master effects:" in app.status_text.get() and page.p.master
