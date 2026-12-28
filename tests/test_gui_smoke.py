@@ -41,7 +41,7 @@ def app(tmp_path, monkeypatch):
 
 
 def test_every_page_and_both_themes_open(app):
-    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "light"):
+    for theme in ("dark", "studio", "midnight", "forest", "dusk", "sand", "ocean", "rose", "contrast", "mint", "sky", "peach", "lavender", "copper", "slate", "sage", "plum", "ember", "iris", "linen", "tide", "dawn", "storm", "cedar", "honey", "aurora", "light"):
         app.set_theme(theme)
         for page in ("check", "write", "studio", "record", "learn", "library", "history", "help", "settings"):
             app.show_page(page)
@@ -2457,6 +2457,18 @@ def test_wav_loudness_setting_and_the_mixer_loudness_buttons(app, tmp_path):
     page.duck(page.p.tracks[0])
     app._drain_ui_queue()
     assert "dips" in app.status_text.get() or "no kick" in app.status_text.get()
+    labels = [i[0] for i in page.track_menu(0) if i]
+    assert "Add space (reverb)" in labels
+    space = [i for i in page.track_menu(0) if i and i[0] == "Add space (reverb)"][0][1]
+    assert any(x and x[0] == "Cathedral" for x in space)
+    app._build_menu(app.root, page.track_menu(0))
+    page.add_space(page.p.tracks[0], "Cathedral")
+    app._drain_ui_queue()
+    assert "cathedral" in app.status_text.get() and any(e["type"] == "reverb" for e in page.p.tracks[0].rack)
+    page.copy_effects(0)
+    page.clear_effects()
+    app._drain_ui_queue()
+    assert "effect" in app.status_text.get() and not any(t.rack for t in page.p.tracks)
     page.show_mix_report()
     app.root.update()
     assert page.report_win is not None and page.report_win.winfo_exists() and page.band_canvas.winfo_exists()

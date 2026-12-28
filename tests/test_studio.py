@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from firstnote import studio
+from firstnote import rack as rack_mod
 from firstnote.audio import AudioError
 from firstnote.midi import read_midi
 from firstnote.notes import Note
@@ -1057,3 +1058,34 @@ def test_sound_shape_bands_track_report_and_crowded_bands():
     sparse = studio.new_project()
     sparse.tracks = [studio.Track("a", "melody", notes=[[0, 36, 4]]), studio.Track("b", "melody", notes=[[0, 84, 4]])]
     assert studio.crowded_band(sparse) is None
+
+
+def test_adding_space_copying_effects_and_clearing_them():
+    p = studio.new_project()
+    a, b = studio.Track("a", "melody"), studio.Track("b", "melody")
+    p.tracks = [a, b]
+    assert not studio.add_space(a, "Not a real room") and a.rack == []
+    assert studio.add_space(a, "Concert hall") and [e["type"] for e in a.rack] == ["reverb"]
+    assert studio.add_space(a, "Small room") and len(a.rack) == 1                          # a second reverb replaces the first, never piles up
+    assert studio.copy_effects_to_all(p, 0) == 1 and b.rack == a.rack and b.rack is not a.rack
+    assert studio.copy_effects_to_all(p, 0) == 0
+    full = studio.Track("full", "melody")
+    full.rack = [rack_mod.new_effect("eq") for _ in range(rack_mod.MAX_SLOTS)]
+    assert not studio.add_space(full, "Cathedral") and len(full.rack) == rack_mod.MAX_SLOTS
+    assert studio.remove_space(a) == 1 and a.rack == [] and studio.remove_space(a) == 0
+    p.master = [rack_mod.new_effect("limiter")]
+    assert studio.clear_all_effects(p) == 1 and b.rack == [] and len(p.master) == 1         # the master effects stay
+    assert all(name in {x for x in studio.SPACES} for name in ("Small room", "Cathedral"))
+
+
+def test_matching_the_other_tracks_to_one_track():
+    p = studio.new_project()
+    p.tracks = [studio.Track("a", "melody", notes=[[0, 60, 8]]), studio.Track("b", "melody", notes=[[0, 72, 8]]), studio.Track("c", "melody", notes=[[0, 48, 8]])]
+    p.tracks[0].volume, p.tracks[1].volume, p.tracks[2].volume = 0.8, 0.2, 0.5
+    assert studio.match_loudness_to_track(p, 0) >= 1
+    got = {t.name: a + 20 * np.log10(t.volume) for t, a in studio.track_levels(p)}
+    assert max(got.values()) - min(got.values()) < 3.0                                      # all close to track a
+    assert all(0.05 <= t.volume <= 1.0 for t in p.tracks)
+    silent = studio.new_project()
+    silent.tracks = [studio.Track("x", "melody"), studio.Track("y", "melody", notes=[[0, 60, 4]])]
+    assert studio.match_loudness_to_track(silent, 0) == 0                                   # a silent track cannot be matched to

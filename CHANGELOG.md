@@ -4,6 +4,10 @@ Every version is described here in plain words. Newest first.
 Version numbers go up like this: 0.1.0 is the first release, 0.1.1 is a small fix,
 0.2.0 adds something new, 1.0.0 is the first fully finished version.
 
+## 0.56.0: add space, effects for the whole mix, Aurora look
+
+Any track can get a reverb room in one click, effects can be copied to every track or cleared from all of them, the other tracks can be matched to one track's loudness, there is a new Aurora look, a warm core behind the icon's mark, 6 keys, bass, wind, lead and pad instruments and 60 presets (334 and 2,721 in all); the accuracy test now has 106 kinds of change (5,014 of 5,088 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.
+
 ## 0.55.0: sound shape and crowd check, Honey look
 
 The Mix report now draws the song's shape in eight bars, names the loudest and quietest track and warns when three or more tracks crowd the same part of the sound, there is a new Honey look, a brighter left side on the icon, 6 guitar, piano, pad, lead and string instruments and 60 presets (328 and 2,661 in all); the accuracy test now has 103 kinds of change (4,873 of 4,944 found, 0 of 90 false alarms, 2 of 200 in the 3,000-song library). Checked before release: automated tests, the accuracy tests, the random-click test, the self-check, and the app was started on GitHub's Mac, Windows, Linux and Ubuntu computers; Windows was tested on GitHub's Windows computers only, not on a personal PC.

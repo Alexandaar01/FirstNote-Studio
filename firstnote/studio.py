@@ -1932,6 +1932,47 @@ def crowded_band(p, sr=SR):
     return (worst, crowd[worst]) if len(crowd[worst]) >= 3 else None
 
 
+SPACES = ("Small room", "Warm room", "Concert hall", "Cathedral", "Vocal plate", "Spring tank")       # the reverb presets offered by "Add space"
+
+
+def add_space(t, name):
+    """Give a track a reverb (a sense of room): any reverb it already has is replaced by the preset `name`, placed at the end of its rack.
+    Returns False if the rack is full or the name is unknown."""
+    if name not in SPACES:
+        return False
+    t.rack = [e for e in t.rack if e.get("type") != "reverb"]
+    if len(t.rack) >= rack.MAX_SLOTS:
+        return False
+    t.rack.append(rack.new_effect("reverb", name))
+    return True
+
+
+def remove_space(t):
+    """Take the reverb and echo out of a track's rack. Returns how many were removed."""
+    before = len(t.rack)
+    t.rack = [e for e in t.rack if e.get("type") not in ("reverb", "echo")]
+    return before - len(t.rack)
+
+
+def copy_effects_to_all(p, k):
+    """Give every other track the same effects rack as track k (the other tracks' own effects are replaced). Returns how many tracks changed."""
+    src = p.tracks[k]
+    changed = 0
+    for i, t in enumerate(p.tracks):
+        if i != k and t.rack != src.rack:
+            t.rack = copy_rack(src.rack)
+            changed += 1
+    return changed
+
+
+def clear_all_effects(p):
+    """Take every effect off every track (the master effects stay). Returns how many effects were removed."""
+    n = sum(len(t.rack) for t in p.tracks)
+    for t in p.tracks:
+        t.rack = []
+    return n
+
+
 def hear_only(p, which):
     """Solo a whole group of tracks: "drums", "melody", "audio" (recordings), or "all" to clear every solo. Returns how many tracks are heard."""
     for t in p.tracks:
@@ -2022,6 +2063,25 @@ def track_levels(p, sr=SR):
         if avg is not None:
             out.append((t, avg))
     return out
+
+
+def match_loudness_to_track(p, k, sr=SR):
+    """Set every other track's fader so it is about as loud as track k as heard now. A track cannot go above the top of its fader, so a very quiet
+    one may stay a little quieter. Returns how many tracks changed."""
+    levels = {id(t): a for t, a in track_levels(p, sr)}
+    me = p.tracks[k]
+    if id(me) not in levels:
+        return 0
+    goal = levels[id(me)] + 20 * float(np.log10(max(float(me.volume), 1e-6)))
+    changed = 0
+    for i, t in enumerate(p.tracks):
+        if i == k or id(t) not in levels:
+            continue
+        v = round(max(0.05, min(1.0, 10 ** ((goal - levels[id(t)]) / 20))), 2)
+        if abs(v - t.volume) >= 0.01:
+            t.volume = v
+            changed += 1
+    return changed
 
 
 def auto_balance(p, sr=SR):
