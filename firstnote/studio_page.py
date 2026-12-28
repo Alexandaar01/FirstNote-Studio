@@ -57,7 +57,7 @@ MENU_GROUPS = (("Move all the notes", ("Move all notes", "Keep notes in the scal
                ("Timing and feel", ("Humanize", "Quantize", "Join notes that touch", "Play the notes backwards", "Make the notes flow", "Make the notes short")),
                ("Loudness of all the notes", ("Accent the beats", "Vary the loudness", "Give every note the same loudness")),
                ("Repeat, double and cut", ("Repeat the picked", "Add the picked", "Cut the picked", "Loop the bars", "Echo the picked", "Make the picked notes twice", "Make the picked notes half", "Take the notes out of bar")),
-               ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a drone", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords")))
+               ("Make music from your notes", ("Give me a melody idea", "Add a bass line", "Add a drone", "Add a harmony", "Turn chords into an arpeggio", "Strum the chords", "Keep only the top note", "Keep only the lowest note", "Turn every note into a")))
 
 
 def group_menu(items):
@@ -1377,6 +1377,7 @@ class StudioPage:
                       ("Trim silence at the ends", lambda: self.audio_edit(t, "trim")),
                       ("Shorten long pauses", lambda: self.audio_edit(t, "gaps")),
                       ("Silence the quiet bits (noise gate)", lambda: self.audio_edit(t, "gate")),
+                      ("Trim or pad to whole bars", lambda: self.audio_edit(t, "bars")),
                       ("Reverse", lambda: self.audio_edit(t, "reverse")),
                       ("Fit to the song (same pitch, stretched to the song's length)", lambda: self.audio_edit(t, "fit")),
                       ("Speed and pitch", [("Slower, same pitch (25% longer)", lambda: self.audio_edit(t, "stretch_long")),
@@ -1476,6 +1477,10 @@ class StudioPage:
                       ("Turn chords into an arpeggio going down", lambda: self.track_notes(t, "arp_down")),
                       ("Turn chords into an arpeggio going up and down", lambda: self.track_notes(t, "arp_updown")),
                       ("Strum the chords (notes of a chord start a little apart)", lambda: self.track_notes(t, "strum")),
+                      ("Keep only the top note of each chord", lambda: self.track_notes(t, "top_note")),
+                      ("Keep only the lowest note of each chord", lambda: self.track_notes(t, "low_note")),
+                      ("Turn every note into a major chord", lambda: self.track_notes(t, "major_chords")),
+                      ("Turn every note into a minor chord", lambda: self.track_notes(t, "minor_chords")),
                       None, ("Clear all notes", lambda: self.track_notes(t, "clear"))]
         else:
             items += [("Add a fill at the end of the first bar on show", lambda: self.drum_fills()),
@@ -1551,6 +1556,9 @@ class StudioPage:
         elif what == "rumble":
             share = studio.audio_cut_rumble(t)
             self.app.set_status(f"Cut the low rumble ({share * 100:.1f}% of the sound was below 80 Hz)." if share > 0.0005 else "There was hardly any low rumble to cut.")
+        elif what == "bars":
+            bars = studio.audio_snap_to_bars(self.p, t)
+            self.app.set_status(f"The recording now lasts exactly {bars} bar{'s' if bars != 1 else ''}." if bars else "There is no recording to fit to bars.")
         elif what == "levels":
             peak, avg = studio.audio_levels(t)
             self.app.set_status("The recording is silent." if peak is None else f"The loudest moment is at {peak:.1f} dB and the average loudness is {avg:.1f} dB (0 dB is the loudest possible).")
@@ -1713,6 +1721,20 @@ class StudioPage:
                 self.app.set_status("There are no chords to strum (notes that start together).")
                 return
             self.app.set_status(f"Strummed {n} notes: each chord now starts a little apart, lowest note first.")
+        elif what in ("top_note", "low_note"):
+            n = studio.keep_top_notes(t, "top" if what == "top_note" else "bottom")
+            if not n:
+                self.app.studio_undo.pop()
+                self.app.set_status("There are no chords to thin out (notes that start together).")
+                return
+            self.app.set_status(f"Kept the {'top' if what == 'top_note' else 'lowest'} note of each chord and took out {n} other note{'s' if n != 1 else ''}.")
+        elif what in ("major_chords", "minor_chords"):
+            n = studio.triad_notes(t, minor=what == "minor_chords")
+            if not n:
+                self.app.studio_undo.pop()
+                self.app.set_status("There was nothing to add (no notes, or the chords are already there).")
+                return
+            self.app.set_status(f"Added {n} notes: every note is now a {'minor' if what == 'minor_chords' else 'major'} chord.")
         elif what == "accent":
             studio.accent_beats(t)
         elif what == "even":

@@ -829,6 +829,37 @@ def strum_notes(t, spread=0.5):
     return moved
 
 
+def keep_top_notes(t, which="top"):
+    """Where notes start together (a chord), keep only the highest note ("top") or the lowest ("bottom") of each. Returns how many notes were taken out."""
+    by_start = {}
+    for n in t.notes:
+        by_start.setdefault(n[0], []).append(n)
+    drop = []
+    for group in by_start.values():
+        if len(group) > 1:
+            keep = max(group, key=lambda n: n[1]) if which == "top" else min(group, key=lambda n: n[1])
+            drop += [n for n in group if n is not keep]
+    for n in drop:
+        t.notes.remove(n)
+    return len(drop)
+
+
+def triad_notes(t, minor=False, top=108):
+    """Add the notes above every note that make it a major (or minor) chord: a third and a fifth higher. Notes that are already there are
+    not doubled, and nothing goes above `top`. Returns how many notes were added."""
+    have = {(n[0], n[1]) for n in t.notes}
+    new = []
+    for n in list(t.notes):
+        for up in ((3 if minor else 4), 7):
+            pitch = n[1] + up
+            if pitch <= top and (n[0], pitch) not in have:
+                have.add((n[0], pitch))
+                new.append([n[0], pitch, n[2]] + list(n[3:]))
+    t.notes += new
+    t.notes.sort()
+    return len(new)
+
+
 def ramp_picked(t, sel, start_velocity, end_velocity):
     """Give the picked notes a loudness that rises (or falls) steadily from the first to the last. Returns how many notes changed."""
     got = sorted(picked_notes(t, sel), key=lambda n: n[0])
@@ -1064,6 +1095,26 @@ def audio_loop(p, t, sr=SR):
     times = -(-total // len(y))
     t.audio = np.tile(y, times)[:total]
     return times
+
+
+def audio_snap_to_bars(p, t, sr=SR):
+    """Make a recording last a whole number of bars: quiet is added at the end, or the end is cut with a tiny fade, whichever is nearer.
+    Returns the number of bars it now lasts (0 if the recording is empty)."""
+    import numpy as np
+    y = np.asarray(t.audio, np.float32)
+    bar = int(16 * p.step_seconds * sr)
+    if not len(y) or bar < 1:
+        return 0
+    bars = max(1, int(round(len(y) / bar)))
+    want = bars * bar
+    if want > len(y):
+        y = np.concatenate([y, np.zeros(want - len(y), np.float32)])
+    elif want < len(y):
+        y = y[:want].copy()
+        fade = min(len(y), int(0.01 * sr))
+        y[len(y) - fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
+    t.audio = y
+    return bars
 
 
 def audio_reverse(t):
