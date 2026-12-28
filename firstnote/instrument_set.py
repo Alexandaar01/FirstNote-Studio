@@ -631,6 +631,19 @@ NEW = {
                           presets={"Slow": dict(attack=1.2), "Wide": dict(unison=[-22, -8, 8, 22]), "Soft": dict(spectrum=[1, .25, .1])}),
     "crystal_pad": _voice("Synth pads", "Crystal pad", 93, ratios=[1, 3.0, 5.0, 7.0], spectrum=[1, .3, .2, .1], floor=1.0, decay=0.0, attack=0.5, release=1.0, unison=[-5, 5],
                           presets={"Slow": dict(attack=1.0), "Warm": dict(spectrum=[1, .12, .06]), "Wide": dict(unison=[-14, -4, 4, 14])}),
+    # ---- added in 0.49.0
+    "saz": _string("World", "Saz", 105, 2.0, 0.3, "guitar", pick=0.2, body_mix=0.7, courses=[(-3, 0.9), (3, 0.8)],
+                   presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.12), "Long": dict(ring=3.2)}),
+    "santur": _string("World", "Santur", 46, 2.8, 0.15, "wood", pick=0.05, body_mix=0.7, courses=[(-5, 0.9), (5, 0.9)],
+                      presets={"Soft": dict(soft=0.4), "Bright": dict(soft=0.03), "Short": dict(ring=1.5)}),
+    "qanun": _string("World", "Qanun", 46, 3.0, 0.22, "wood", pick=0.18, body_mix=0.8,
+                     presets={"Soft": dict(soft=0.5), "Bright": dict(soft=0.08), "Long": dict(ring=4.4)}),
+    "morin_khuur": _voice("World", "Morin khuur", 110, spectrum="saw", floor=1.0, decay=0.0, attack=0.12, release=0.2, vibrato=(4.8, 14, 0.4), open=(1.8, 6, 0.15), breath=0.02,
+                          presets={"Soft": dict(attack=0.25), "Plain": dict(vibrato=None), "Bright": dict(open=(3.5, 10, 0.1))}),
+    "quena": _voice("Woodwinds", "Quena", 75, spectrum=[1, .05, .1, .02], floor=1.0, decay=0.0, attack=0.07, release=0.14, vibrato=(5.2, 6, 0.5), breath=0.13,
+                    presets={"Airy": dict(breath=0.22), "Pure": dict(breath=0.05), "Slow": dict(attack=0.16)}),
+    "zurna": _voice("World", "Zurna", 111, spectrum=[1, .6, .8, .5, .6, .4, .3, .2], floor=1.0, decay=0.0, attack=0.03, release=0.06, formants=[(1000, 450, 1.0), (2300, 700, 0.8)], breath=0.02,
+                    presets={"Soft": dict(attack=0.08), "Reedy": dict(breath=0.05), "Mellow": dict(spectrum=[1, .3, .4, .2, .2])}),
 }
 
 # Sound groups, in the order the sound browser shows them.
