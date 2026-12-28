@@ -2371,6 +2371,48 @@ class StudioPage:
         self.app.show_page("studio")
         self.app.set_status(f"Reset {n} track{'s' if n != 1 else ''}: faders back to the usual level and pans to the middle. Undo brings the mix back.")
 
+    def show_mix_report(self):
+        if studio.is_empty(self.p):
+            self.app.set_status("The song is empty, so there is nothing to check yet.")
+            return
+        a, c = self.app, self.app.c
+        from .gui import FlatButton
+        if getattr(self, "report_win", None) is not None:
+            try:
+                self.report_win.destroy()
+            except tk.TclError:
+                pass
+        win = self.report_win = tk.Toplevel(a.root, bg=c["bg"])
+        win.title("Mix report")
+        win.transient(a.root)
+        body = tk.Frame(win, bg=c["card"], padx=18, pady=16)
+        body.pack(fill="both", expand=True, padx=10, pady=10)
+        a.label(body, "Mix report", "h2").pack(anchor="w")
+        a.label(body, "Measured on the song as it would be saved as a WAV file. A guide, not a rule: trust your ears.", "small").pack(anchor="w", pady=(2, 10))
+        for title, text in studio.mix_report(self.p):
+            row = tk.Frame(body, bg=c["card"])
+            row.pack(fill="x", pady=3)
+            a.label(row, title, "small").pack(anchor="w")
+            a.label(row, text, "body", wraplength=520).pack(anchor="w")
+        FlatButton(body, "Close", win.destroy, a, kind="secondary").pack(anchor="e", pady=(12, 0))
+
+    def hear_items(self):
+        """The Hear menu: solo a whole group of tracks, or hear everything again."""
+        kinds = {t.kind for t in self.p.tracks}
+        names = (("drums", "Hear only the drums"), ("melody", "Hear only the melody tracks"), ("audio", "Hear only the recordings"))
+        items = [(label, lambda w=w: self.hear_only(w)) for w, label in names if w in kinds and len(kinds) > 1]
+        items.append(("Hear everything (clear every solo)", lambda: self.hear_only("all")))
+        return items
+
+    def hear_menu(self, widget):
+        self.app.popup_menu(self.hear_items(), types.SimpleNamespace(x_root=widget.winfo_rootx(), y_root=widget.winfo_rooty() + widget.winfo_height()))
+
+    def hear_only(self, which):
+        self.edit()
+        n = studio.hear_only(self.p, which)
+        self.app.show_page("studio")
+        self.app.set_status("Every track is heard again." if which == "all" else f"Hearing only the {which if which != 'melody' else 'melody'} tracks ({n}). Choose Hear everything to bring the rest back.")
+
     def suggest_master(self):
         if studio.is_empty(self.p):
             self.app.set_status("The song is empty, so there is nothing to master yet.")

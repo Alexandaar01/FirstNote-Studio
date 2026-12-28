@@ -1007,3 +1007,28 @@ def test_ducking_under_the_kick_resetting_the_mix_and_widening_a_recording():
     assert new is not None and len(w.tracks) == 2 and w.tracks[0].pan == -0.7 and new.pan == 0.7
     assert len(new.audio) > len(w.tracks[0].audio) and new.audio[0] == 0.0 and abs(w.tracks[0].volume - 0.6) < 1e-9
     assert studio.audio_widen(q, 0) is None                                              # a melody track cannot be widened
+
+
+def test_mix_report_width_parts_and_hearing_one_group():
+    import numpy as np
+    sr = studio.SR
+    x = np.arange(sr) / sr
+    a, b = np.sin(2 * np.pi * 440 * x), np.sin(2 * np.pi * 660 * x)
+    assert studio.stereo_width(np.stack([a, a], axis=1)) > 0.99 and studio.stereo_width(np.stack([a, -a], axis=1)) < -0.99
+    assert abs(studio.stereo_width(np.stack([a, b], axis=1))) < 0.05 and studio.stereo_width(a) is None and studio.stereo_width(np.zeros((10, 2))) is None
+    assert "mono" in studio.width_words(1.0) and "nicely wide" in studio.width_words(0.3) and "gently" in studio.width_words(0.8) and "out of phase" in studio.width_words(-0.5)
+
+    p = studio.new_project()
+    p.bars = 4
+    p.tracks = [studio.Track("lead", "melody", notes=[[0, 60, 16], [32, 64, 16], [48, 67, 16]]), studio.Track("d", "drums", pattern={"kick": [1, 0, 0, 0] * 16})]
+    p.sections = [[0, "Verse"], [2, "Chorus"]]
+    mix = studio.render_stereo(p)
+    parts = studio.section_loudness(p, mix)
+    assert [x[0] for x in parts] == ["Verse", "Chorus"] and all(x[2] < 0 for x in parts)
+    report = dict(studio.mix_report(p))
+    assert set(report) >= {"Loudness", "Punch", "Tone", "In mono", "Width"} and "dB" in report["Loudness"]
+    assert studio.mix_report(studio.new_project()) == [("Silent", "The song is silent, so there is nothing to check yet.")]
+
+    assert studio.hear_only(p, "drums") == 1 and [t.solo for t in p.tracks] == [False, True]
+    assert studio.hear_only(p, "melody") == 1 and [t.solo for t in p.tracks] == [True, False]
+    assert studio.hear_only(p, "all") == 2 and not any(t.solo for t in p.tracks)
